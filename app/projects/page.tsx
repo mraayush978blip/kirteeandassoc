@@ -10,7 +10,8 @@ import {
 } from '@/lib/site-settings';
 import { ProjectsShowcase } from '@/components/projects/ProjectsShowcase';
 
-export const dynamic = 'force-dynamic';
+// Cached, and rebuilt at most once a minute. Saving in the admin console refreshes it at once.
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'Projects',

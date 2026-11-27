@@ -4,7 +4,6 @@ import { requireAdmin } from '@/lib/admin-auth';
 import {
   getSetting,
   saveSetting,
-  invalidateSettingsCache,
   isAllowedSettingKey,
   sanitizeTypography,
   sanitizeBrand,
@@ -180,7 +179,6 @@ export async function POST(req: NextRequest) {
     if (!result.success) {
       return NextResponse.json({ success: false, message: result.error || 'Failed to save' }, { status: 500 });
     }
-    invalidateSettingsCache(key);
 
     // Instantly invalidate server cache so that homepage & public routes reflect changes immediately
     try {

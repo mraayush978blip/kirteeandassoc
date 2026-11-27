@@ -30,18 +30,6 @@ const DB_ONLY_KEYS: readonly string[] = ['site_projects', 'project_settings', 'p
 
 const LOCAL_STORAGE_DIR = path.join(process.cwd(), 'data');
 
-// High-speed in-memory cache (eliminates repeat Supabase roundtrips; <0.5ms lookup)
-const settingsCache = new Map<string, { data: unknown; timestamp: number }>();
-const SETTINGS_CACHE_TTL_MS = 2000; // 2 seconds TTL (instant real-time responsiveness)
-
-export function invalidateSettingsCache(key?: string): void {
-  if (key) {
-    settingsCache.delete(key);
-  } else {
-    settingsCache.clear();
-  }
-}
-
 async function getLocalSettings<T>(key: string, fallback: T): Promise<T> {
   if (DB_ONLY_KEYS.includes(key)) return fallback;
   try {
@@ -65,38 +53,26 @@ async function setLocalSettings<T>(key: string, value: T): Promise<boolean> {
 }
 
 /**
- * Resilient multi-tier settings getter with in-memory caching:
- * Level 1: In-Memory RAM Cache (<0.5ms, zero network latency)
- * Level 2: Supabase PostgreSQL (revalidates every 60s)
- * Level 3: Local JSON File (Offline fallback)
- * Level 4: Built-in Defaults
+ * Reads a setting: database first, then the local JSON file, then the built-in default.
+ * There is deliberately no in-memory cache. Pages are cached by Next.js and rebuilt right after an
+ * admin save; a second cache here made those rebuilt pages keep the OLD value for a whole minute.
  */
 export async function getSetting<T>(key: string, defaultValue: T): Promise<T> {
-  // 1. Check ultra-fast in-memory cache
-  const cached = settingsCache.get(key);
-  if (cached && Date.now() - cached.timestamp < SETTINGS_CACHE_TTL_MS) {
-    return cached.data as T;
-  }
-
-  // 2. Try PostgreSQL / Supabase
+  // 1. PostgreSQL / Supabase
   try {
     const res = await query<{ value: T }>(
       `SELECT value FROM site_settings WHERE key = $1 LIMIT 1`,
       [key]
     );
     if (res.rows && res.rows.length > 0 && res.rows[0].value !== undefined) {
-      const val = res.rows[0].value;
-      settingsCache.set(key, { data: val, timestamp: Date.now() });
-      return val;
+      return res.rows[0].value;
     }
   } catch {
     // Database unreachable or table missing; continue to local fallback
   }
 
-  // 3. Try Local JSON file
-  const localVal = await getLocalSettings<T>(key, defaultValue);
-  settingsCache.set(key, { data: localVal, timestamp: Date.now() });
-  return localVal;
+  // 2. Local JSON file / default
+  return getLocalSettings<T>(key, defaultValue);
 }
 
 /**
@@ -141,7 +117,6 @@ export async function saveSetting<T>(
     };
   }
 
-  settingsCache.set(key, { data: value, timestamp: Date.now() });
   return {
     success: true,
     warning: dbOk ? undefined : `Saved locally only; database sync failed (${dbError || 'not configured'}).`,

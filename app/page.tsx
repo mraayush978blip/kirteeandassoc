@@ -19,8 +19,8 @@ import {
   ProjectCtaConfig,
 } from '@/lib/site-settings';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+// Cached, and rebuilt at most once a minute. Saving in the admin console refreshes it at once.
+export const revalidate = 60;
 
 export default async function HomePage() {
   const [heroSlides, philosophy, whyChooseUs, process, projectCta] = await Promise.all([

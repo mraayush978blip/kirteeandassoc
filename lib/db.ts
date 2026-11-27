@@ -174,27 +174,10 @@ export async function checkDatabaseConnection(): Promise<{
   }
 }
 
-// High-speed in-memory product catalog cache (serves catalogue in <0.5ms)
-let cachedProducts: { data: Product[]; timestamp: number } | null = null;
-// Kept very short on purpose: each serverless/route instance has its own copy of this cache, and
-// invalidateProductsCache() only clears the instance that handled the admin edit. A long TTL made
-// other instances regenerate pages from a stale catalog right after an edit/delete.
-// Public pages are ISR-cached anyway, so this only de-duplicates bursts of reads.
-const PRODUCTS_CACHE_TTL_MS = 2 * 1000;
-
-export function invalidateProductsCache(): void {
-  cachedProducts = null;
-}
-
 // -------------------------------------------------------------
 // Products API (database only: there is no local/bundled catalog)
 // -------------------------------------------------------------
 export async function getProductsFromDb(): Promise<Product[]> {
-  // 1. Check ultra-fast in-memory cache
-  if (cachedProducts && Date.now() - cachedProducts.timestamp < PRODUCTS_CACHE_TTL_MS) {
-    return cachedProducts.data;
-  }
-
   try {
     const { rows } = await query<Record<string, any>>(`
       SELECT 
@@ -271,12 +254,10 @@ export async function getProductsFromDb(): Promise<Product[]> {
         updatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : new Date().toISOString(),
       }));
 
-      cachedProducts = { data: dbProducts, timestamp: Date.now() };
       return dbProducts;
     }
 
     // Reachable database with no products yet: the catalog is simply empty.
-    cachedProducts = { data: [], timestamp: Date.now() };
     return [];
   } catch (err) {
     // Database unreachable: show an empty catalog rather than stale/bundled demo products.
@@ -417,7 +398,6 @@ export async function saveProductToDb(input: Partial<Product>): Promise<{ succes
     }
   }
 
-  invalidateProductsCache();
 
   if (!dbOk) {
     return {
@@ -456,7 +436,6 @@ export async function saveProductOrder(ids: string[]): Promise<{ success: boolea
         WHERE p.id::text = v.id`,
       [ids]
     );
-    invalidateProductsCache();
     return { success: true };
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : String(err) };
@@ -484,7 +463,6 @@ export async function deleteProductFromDb(
     dbError = err instanceof Error ? err.message : String(err);
   }
 
-  invalidateProductsCache();
   if (!dbOk) {
     return { success: false, error: dbError ? `Could not delete from the database: ${dbError}` : 'Could not delete: the database is not configured.' };
   }

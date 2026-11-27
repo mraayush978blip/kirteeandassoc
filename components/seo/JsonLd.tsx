@@ -90,7 +90,8 @@ export const JsonLd: React.FC<JsonLdProps> = ({ type, product, breadcrumbs, bran
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaData) }}
+      // "<" is escaped so text typed in admin (e.g. "</script>") cannot break out of this tag
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaData).replace(/</g, '\\u003c') }}
     />
   );
 };
