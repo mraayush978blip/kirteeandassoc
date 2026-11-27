@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { X } from 'lucide-react';
+import { X, ArrowRight } from 'lucide-react';
 import type { ProjectConfig } from '@/lib/site-settings-types';
 import { projectPhotoRatio } from '@/lib/project-layout';
 import { ratioCss } from '@/lib/photo-grid';
@@ -32,7 +32,14 @@ export const ProjectsShowcase: React.FC<{ projects: ProjectConfig[] }> = ({ proj
     <div className="pj-page">
       <div className="pj-container">
         <div className="pj-header">
-          <h1 className="pj-title">Projects</h1>
+          <div>
+            <h1 className="pj-title">Projects</h1>
+            {projects.length > 0 && (
+              <span className="pj-count">
+                {visible.length} {visible.length === 1 ? 'project' : 'projects'}
+              </span>
+            )}
+          </div>
           {categories.length > 1 && (
             <div className="pj-filters" role="group" aria-label="Filter projects by category">
               {['', ...categories].map((c) => (
@@ -73,11 +80,16 @@ export const ProjectsShowcase: React.FC<{ projects: ProjectConfig[] }> = ({ proj
                     )}
                   </button>
                   <button type="button" className="pj-text" onClick={() => setOpen(p)} aria-haspopup="dialog">
-                    <span>
-                      <span className="pj-name">{p.title}</span>
-                      <span className="pj-place">{p.location}</span>
+                    <span className="pj-number">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="pj-name">{p.title}</span>
+                    <span className="pj-place">{p.location}</span>
+                    {p.description && <span className="pj-excerpt">{p.description}</span>}
+                    <span className="pj-foot">
+                      {(p.category || p.year) && <span className="pj-year">{[p.category, p.year].filter(Boolean).join(' · ')}</span>}
+                      <span className="pj-view">
+                        View project <ArrowRight size={14} />
+                      </span>
                     </span>
-                    {p.year && <span className="pj-year">{p.year}</span>}
                   </button>
                 </article>
               );
