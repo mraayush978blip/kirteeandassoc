@@ -43,6 +43,7 @@ export const BespokeInteractiveSection: React.FC = () => {
     >
       <div className="container">
         <div
+          className="bsp-grid"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(12, 1fr)',
@@ -96,6 +97,7 @@ export const BespokeInteractiveSection: React.FC = () => {
 
             {/* 4 Steps Row */}
             <div
+              className="bsp-steps"
               style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(4, 1fr)',
@@ -179,6 +181,7 @@ export const BespokeInteractiveSection: React.FC = () => {
           {/* Right Column: Interactive Annotated Luminaire */}
           <div className="col-span-12 lg:col-span-6">
             <div
+              className="bsp-stage"
               style={{
                 position: 'relative',
                 width: '100%',
@@ -190,6 +193,7 @@ export const BespokeInteractiveSection: React.FC = () => {
             >
               {/* Product Visual Centerpiece */}
               <div
+                className="bsp-visual"
                 style={{
                   position: 'relative',
                   width: '320px',
@@ -217,6 +221,7 @@ export const BespokeInteractiveSection: React.FC = () => {
                 return (
                   <div
                     key={spot.id}
+                    className="bsp-spot"
                     onMouseEnter={() => setActiveHotspot(spot.id)}
                     onMouseLeave={() => setActiveHotspot(null)}
                     style={{

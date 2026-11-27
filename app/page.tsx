@@ -2,6 +2,7 @@ import React from 'react';
 import { HeroSwipeSection } from '@/components/home/HeroSwipeSection';
 import { DifferenceSection } from '@/components/home/DifferenceSection';
 import { WhyChooseUsSection } from '@/components/home/WhyChooseUsSection';
+import { BespokeInteractiveSection } from '@/components/home/BespokeInteractiveSection';
 import { FlosBespokeProcessSection } from '@/components/home/FlosBespokeProcessSection';
 import { ProjectCtaSection } from '@/components/home/ProjectCtaSection';
 import {
@@ -41,10 +42,13 @@ export default async function HomePage() {
       {/* 3. Why Choose Us: 4 Strategic Architectural & Engineering Value Pillars */}
       <WhyChooseUsSection config={whyChooseUs} />
 
-      {/* 4. Flos Bespoke Process: Design Thinking, Prototyping, Realization, Installation */}
+      {/* 4. Bespoke by Design: from catalogue to creation */}
+      <BespokeInteractiveSection />
+
+      {/* 5. Flos Bespoke Process: Design Thinking, Prototyping, Realization, Installation */}
       <FlosBespokeProcessSection config={process} />
 
-      {/* 5. Specification Consultation CTA */}
+      {/* 6. Specification Consultation CTA */}
       <ProjectCtaSection config={projectCta} />
     </>
   );

@@ -1467,3 +1467,15 @@ a {
   .legal-with-contents { display: block; }
   .legal-contents { position: static; max-height: none; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid #e5e7eb; }
 }
+
+/* ===== Home: Bespoke by Design on small screens ===== */
+@media (max-width: 1023px) {
+  .bsp-grid { display: flex !important; flex-direction: column; align-items: stretch !important; }
+}
+@media (max-width: 600px) {
+  .bsp-steps { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; row-gap: 1.5rem !important; }
+  /* the labels move under the photo so none is cut off */
+  .bsp-stage { height: auto !important; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 0.75rem; }
+  .bsp-visual { grid-column: 1 / -1; justify-self: center; width: min(62vw, 260px) !important; height: auto !important; aspect-ratio: 320 / 420; margin: 2rem 0; }
+  .bsp-spot { position: static !important; }
+}
