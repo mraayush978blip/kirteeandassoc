@@ -1,18 +1,16 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { X, ArrowRight } from 'lucide-react';
 import type { ProjectConfig } from '@/lib/site-settings-types';
 import { projectPhotoRatio } from '@/lib/project-layout';
 import { ratioCss } from '@/lib/photo-grid';
-import { ProjectRopes } from './ProjectRopes';
 
 /** Editorial projects list: photos alternate right/left, with small captions beside them. */
 export const ProjectsShowcase: React.FC<{ projects: ProjectConfig[] }> = ({ projects }) => {
   const [category, setCategory] = useState('');
   const [open, setOpen] = useState<ProjectConfig | null>(null);
-  const listRef = useRef<HTMLDivElement>(null);
 
   const categories = Array.from(new Set(projects.map((p) => p.category?.trim()).filter(Boolean) as string[]));
   const visible = category ? projects.filter((p) => p.category?.trim() === category) : projects;
@@ -56,8 +54,7 @@ export const ProjectsShowcase: React.FC<{ projects: ProjectConfig[] }> = ({ proj
         {visible.length === 0 ? (
           <p style={{ color: '#6b7280' }}>Projects will be added soon.</p>
         ) : (
-          <div className="pj-list" ref={listRef}>
-            <ProjectRopes listRef={listRef} layoutKey={visible.map((p) => `${p.id}:${p.imageShape || ''}`).join()} />
+          <div className="pj-list">
             {visible.map((p, i) => {
               const shape = p.imageShape === 'portrait' ? 'portrait' : 'landscape';
               const side = i % 2 === 0 ? 'right' : 'left';
@@ -81,6 +78,7 @@ export const ProjectsShowcase: React.FC<{ projects: ProjectConfig[] }> = ({ proj
                         style={{ objectFit: 'cover' }}
                       />
                     )}
+                    <span className="pj-nail" aria-hidden="true" />
                   </button>
                   <button type="button" className="pj-text" onClick={() => setOpen(p)} aria-haspopup="dialog">
                     <span className="pj-number">{String(i + 1).padStart(2, '0')}</span>

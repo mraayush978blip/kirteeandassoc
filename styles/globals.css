@@ -1284,8 +1284,7 @@ a {
 }
 .pj-filter:hover { color: #111111; }
 .pj-filter[aria-pressed='true'] { color: #111111; border-bottom-color: #111111; }
-.pj-list { position: relative; display: flex; flex-direction: column; gap: clamp(3rem, 8vw, 7rem); }
-.pj-ropes { display: none; }
+.pj-list { display: flex; flex-direction: column; gap: clamp(3.5rem, 8vw, 7rem); }
 .pj-row {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -1309,6 +1308,40 @@ a {
   padding: 0;
   overflow: hidden;
   background: #f3f4f6;
+}
+/* Each photo is nailed at one top corner and hangs a little from it */
+.pj-media {
+  --nail: clamp(14px, 2vw, 26px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.14), 0 18px 30px -12px rgba(0, 0, 0, 0.35);
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pj-right .pj-media { transform-origin: var(--nail) var(--nail); transform: rotate(1.4deg); }
+.pj-left .pj-media { transform-origin: calc(100% - var(--nail)) var(--nail); transform: rotate(-1.4deg); }
+.pj-right:hover .pj-media { transform: rotate(0.4deg); }
+.pj-left:hover .pj-media { transform: rotate(-0.4deg); }
+/* the nail: metal head, the hole it punched and its shadow on the photo */
+.pj-nail {
+  position: absolute;
+  top: calc(var(--nail) - 11px);
+  z-index: 2;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0 8%, #d6d8db 22%, #8d9299 55%, #4a4e54 82%, #26282b 100%);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 5px 7px 6px rgba(0, 0, 0, 0.45);
+}
+.pj-nail::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+.pj-right .pj-nail { left: calc(var(--nail) - 11px); }
+.pj-left .pj-nail { right: calc(var(--nail) - 11px); }
+@media (prefers-reduced-motion: reduce) {
+  .pj-media { transition: none; }
 }
 .pj-media img { transition: opacity 0.35s ease; }
 .pj-row:hover .pj-media img { opacity: 0.9; }
@@ -1350,14 +1383,9 @@ a {
 .pj-portrait.pj-left .pj-text { grid-column: 6 / 9; align-self: start; }
 .pj-portrait.pj-right .pj-media { grid-column: 9 / 13; }
 .pj-portrait.pj-right .pj-text { grid-column: 6 / 9; align-self: end; }
-/* Ropes: laptop and desktop only */
 @media (min-width: 761px) {
-  .pj-header { margin-bottom: clamp(4.5rem, 7vw, 6.5rem); }
-  .pj-list { gap: clamp(6rem, 9vw, 9rem); }
-  .pj-ropes { display: block; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
-  .pj-rope-body { fill: none; stroke: #9a7a52; stroke-width: 6; stroke-linecap: round; filter: drop-shadow(3px 3px 3px rgba(0, 0, 0, 0.18)); }
-  .pj-rope-twist { fill: none; stroke: #d9bd8f; stroke-width: 4; stroke-dasharray: 1.5 7; stroke-linecap: round; }
-  .pj-rope-eye { fill: #ffffff; stroke: #2f2a24; stroke-width: 3; }
+  /* a tall photo on the right tucks up beside a tall photo on the left */
+  .pj-portrait.pj-left + .pj-portrait.pj-right { margin-top: calc(-1 * clamp(6rem, 16vw, 13rem)); }
 }
 @media (max-width: 760px) {
   .pj-row { display: flex; flex-direction: column; gap: 0.85rem; }
