@@ -15,7 +15,6 @@ export const Footer: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
   showProjects = false,
 }) => {
   const pathname = usePathname();
-  const currentYear = new Date().getFullYear();
 
   const [contact, setContact] = React.useState({
     phoneNumber: '',
@@ -212,17 +211,13 @@ export const Footer: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
             paddingTop: '2rem',
             display: 'flex',
             flexWrap: 'wrap',
-            justifyContent: 'space-between',
+            justifyContent: 'flex-end',
             alignItems: 'center',
             gap: '1rem',
             fontSize: '0.75rem',
             color: '#9ca3af',
           }}
         >
-          <div>
-            &copy; {currentYear} {brand.brandName}. All rights reserved.
-          </div>
-
           <nav aria-label="Legal" style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem' }}>
             {LEGAL_PAGES.map((p) => (
               <Link
