@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Product, ProductSpecification } from '@/types/product';
 import { ChevronLeft, ChevronRight, Download, X, Maximize2 } from 'lucide-react';
 import { gridLayout, ratioCss, MAX_GRID_PHOTOS } from '@/lib/photo-grid';
+import { useScrollLock } from '@/lib/useScrollLock';
 import { FacebookIcon, XTwitterIcon, LinkedinIcon, InstagramIcon } from '@/components/ui/Icons';
 
 export interface ArtemideProductDetailProps {
@@ -30,6 +31,15 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
     tag: string;
     caption: string;
   } | null>(null);
+
+  // Photo popup: the page behind does not scroll, and Escape closes it
+  useScrollLock(Boolean(selectedPhoto));
+  useEffect(() => {
+    if (!selectedPhoto) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSelectedPhoto(null);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [selectedPhoto]);
 
   const prevImage = () => {
     setCurrentImageIndex((prev) => (prev - 1 + allImages.length) % allImages.length);
@@ -1047,113 +1057,22 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
         <div
           role="dialog"
           aria-modal="true"
+          aria-label={selectedPhoto.alt}
+          className="popup-backdrop"
           onClick={() => setSelectedPhoto(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 99999,
-            backgroundColor: 'rgba(10, 10, 9, 0.94)',
-            backdropFilter: 'blur(12px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 'clamp(1rem, 3vw, 2.5rem)',
-          }}
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              position: 'relative',
-              maxWidth: '1200px',
-              width: '100%',
-              maxHeight: '92vh',
-              display: 'flex',
-              flexDirection: 'column',
-              backgroundColor: '#151514',
-              borderRadius: '6px',
-              overflow: 'hidden',
-              boxShadow: '0 25px 60px rgba(0, 0, 0, 0.6)',
-              border: '1px solid #302F2B',
-            }}
-          >
-            <div
-              style={{
-                position: 'relative',
-                width: '100%',
-                height: '70vh',
-                backgroundColor: '#0A0A09',
-              }}
-            >
-              <Image
-                src={selectedPhoto.url}
-                alt={selectedPhoto.alt}
-                fill
-                style={{ objectFit: 'contain' }}
-              />
+          <figure className="photo-popup" onClick={(e) => e.stopPropagation()}>
+            <button type="button" onClick={() => setSelectedPhoto(null)} aria-label="Close photo preview" autoFocus className="popup-close">
+              <X size={18} />
+            </button>
+            <div className="photo-popup-image">
+              <Image src={selectedPhoto.url} alt={selectedPhoto.alt} fill sizes="(max-width: 1200px) 100vw, 1200px" style={{ objectFit: 'contain' }} />
             </div>
-
-            <div
-              style={{
-                padding: '1.25rem 1.75rem',
-                borderTop: '1px solid #302F2B',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                backgroundColor: '#22211E',
-              }}
-            >
-              <div>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '0.6875rem',
-                    color: '#C8C2B7',
-                    letterSpacing: '0.12em',
-                    textTransform: 'uppercase',
-                    marginBottom: '0.25rem',
-                  }}
-                >
-                  {selectedPhoto.tag}
-                </span>
-                <p
-                  style={{
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: '0.9375rem',
-                    color: '#E9E6DE',
-                    margin: 0,
-                  }}
-                >
-                  {selectedPhoto.caption}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedPhoto(null)}
-                aria-label="Close photo preview"
-                style={{
-                  background: 'rgba(255, 255, 255, 0.1)',
-                  border: '1px solid rgba(255, 255, 255, 0.2)',
-                  color: '#ffffff',
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '50%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  marginLeft: '1.5rem',
-                  transition: 'background-color 0.2s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.25)')}
-                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.1)')}
-              >
-                <X size={18} />
-              </button>
-            </div>
-          </div>
+            <figcaption className="photo-popup-caption">
+              <span>{selectedPhoto.tag}</span>
+              {selectedPhoto.caption && <p>{selectedPhoto.caption}</p>}
+            </figcaption>
+          </figure>
         </div>
       )}
     </div>

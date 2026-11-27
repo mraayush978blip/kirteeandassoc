@@ -6,6 +6,7 @@ import { X, ArrowRight } from 'lucide-react';
 import type { ProjectConfig } from '@/lib/site-settings-types';
 import { projectPhotoRatio } from '@/lib/project-layout';
 import { ratioCss } from '@/lib/photo-grid';
+import { useScrollLock } from '@/lib/useScrollLock';
 
 /** Editorial projects list: photos alternate right/left, with small captions beside them. */
 export const ProjectsShowcase: React.FC<{ projects: ProjectConfig[] }> = ({ projects }) => {
@@ -15,17 +16,13 @@ export const ProjectsShowcase: React.FC<{ projects: ProjectConfig[] }> = ({ proj
   const categories = Array.from(new Set(projects.map((p) => p.category?.trim()).filter(Boolean) as string[]));
   const visible = category ? projects.filter((p) => p.category?.trim() === category) : projects;
 
-  // Popup: close on Escape and stop the page behind it from scrolling
+  // Popup: the page behind does not scroll, and Escape closes it
+  useScrollLock(Boolean(open));
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(null);
     document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
+    return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
   return (
@@ -100,9 +97,9 @@ export const ProjectsShowcase: React.FC<{ projects: ProjectConfig[] }> = ({ proj
       </div>
 
       {open && (
-        <div role="dialog" aria-modal="true" aria-label={open.title} className="pj-overlay" onClick={() => setOpen(null)}>
+        <div role="dialog" aria-modal="true" aria-label={open.title} className="popup-backdrop" onClick={() => setOpen(null)}>
           <div className="pj-modal" onClick={(e) => e.stopPropagation()}>
-            <button type="button" onClick={() => setOpen(null)} aria-label="Close" autoFocus className="pj-close">
+            <button type="button" onClick={() => setOpen(null)} aria-label="Close" autoFocus className="popup-close">
               <X size={18} />
             </button>
             {open.imageUrl && (

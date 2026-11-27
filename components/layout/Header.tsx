@@ -7,6 +7,7 @@ import { X, ArrowUpRight } from 'lucide-react';
 import { BrandConfig, DEFAULT_BRAND } from '@/lib/site-settings-types';
 import { BrandMark } from '@/components/layout/BrandMark';
 import { mainNavigation } from '@/config/navigation';
+import { useScrollLock } from '@/lib/useScrollLock';
 
 export const Header: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> = ({
   brand = DEFAULT_BRAND,
@@ -47,16 +48,8 @@ export const Header: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
     setIsMobileMenuOpen(false);
   }
 
-  // Lock body scroll when mobile drawer is open
-  useEffect(() => {
-    if (isMobileMenuOpen) {
-      const prevOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = prevOverflow;
-      };
-    }
-  }, [isMobileMenuOpen]);
+  // The page behind the open mobile menu must not scroll
+  useScrollLock(isMobileMenuOpen);
 
   // Eliminate duplicate header on admin routes (called after all hooks to satisfy React Rules of Hooks)
   if (isAdminRoute) {
@@ -211,6 +204,7 @@ export const Header: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
             justifyContent: 'space-between',
             padding: 'clamp(1.25rem, 4vw, 2rem)',
             overflowY: 'auto',
+            overscrollBehavior: 'contain',
             WebkitOverflowScrolling: 'touch',
           }}
         >
