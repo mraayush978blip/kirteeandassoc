@@ -32,8 +32,9 @@ export const BespokeInteractiveSection: React.FC = () => {
     <section
       id="bespoke-design"
       style={{
-        backgroundColor: '#d8d4cd',
+        backgroundColor: '#ffffff',
         color: '#2d333e',
+        borderBottom: '1px solid #e8e3dc',
         paddingTop: 'clamp(5rem, 8vw, 8rem)',
         paddingBottom: 'clamp(5rem, 8vw, 8rem)',
         overflow: 'hidden',
