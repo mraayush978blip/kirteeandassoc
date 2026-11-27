@@ -267,24 +267,6 @@ export const Footer: React.FC<{ brand?: BrandConfig }> = ({ brand = DEFAULT_BRAN
             &copy; {currentYear} {brand.brandName}. All rights reserved.
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-            <Link
-              href="/privacy"
-              style={{ color: '#6b7280', textDecoration: 'none', transition: 'color 0.2s ease' }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#111827')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = '#6b7280')}
-            >
-              Privacy Policy
-            </Link>
-            <Link
-              href="/terms"
-              style={{ color: '#6b7280', textDecoration: 'none', transition: 'color 0.2s ease' }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#111827')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = '#6b7280')}
-            >
-              Terms of Use
-            </Link>
-          </div>
         </div>
       </div>
     </footer>

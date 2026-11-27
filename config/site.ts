@@ -70,8 +70,6 @@ export const defaultFooter: FooterConfig = {
     { label: 'Specification Contact', href: '/contact' },
   ],
   legalLinks: [
-    { label: 'Privacy Policy', href: '/privacy' },
-    { label: 'Terms of Use', href: '/terms' },
     { label: 'Photometric Compliance', href: '/compliance' },
   ],
   copyright: '© ' + new Date().getFullYear() + ' Kirtee & Associates. All rights reserved.',

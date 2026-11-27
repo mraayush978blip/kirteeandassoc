@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, RefreshCw, Undo2, Sparkles } from 'lucide-react';
 import { TypographyConfig, DEFAULT_TYPOGRAPHY } from '@/lib/site-settings-types';
+import { TEXT_SCALE, WEIGHT_NAMES, weightsFor } from '@/lib/font-weights';
 
 // Plain-language font list: name + how it looks
 const FONTS: { value: string; label: string }[] = [
@@ -149,15 +150,21 @@ const PRESETS: { name: string; description: string; config: TypographyConfig }[]
 
 
 type Opt = { value: string; label: string };
-type Extra = { key: keyof TypographyConfig; label: string; options: Opt[] };
+type Extra = { key: keyof TypographyConfig; label: string; options: Opt[]; isWeight?: boolean };
 
-const WEIGHTS: Opt[] = [
-  { value: '300', label: 'Light' },
-  { value: '400', label: 'Regular' },
-  { value: '500', label: 'Medium' },
-  { value: '600', label: 'Semi-bold' },
-  { value: '700', label: 'Bold' },
+const SIZES: Opt[] = [
+  { value: 'compact', label: 'Smaller' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'large', label: 'Larger' },
+  { value: 'grand', label: 'Extra large' },
 ];
+/** Thickness choices depend on the selected font, so they are filled in while rendering. */
+const weight = (key: keyof TypographyConfig, allowDefault = true): Extra => ({
+  key,
+  label: 'Boldness (thickness)',
+  options: allowDefault ? [{ value: 'default', label: 'Original design' }] : [],
+  isWeight: true,
+});
 const SPACING4: Opt[] = [
   { value: 'tight', label: 'Tight' },
   { value: 'normal', label: 'Normal' },
@@ -185,10 +192,8 @@ const SECTIONS: SectionDef[] = [
     where: "The big titles: the home page banner (\"LIGHT, REFINED.\") and page titles like \"DRY GOODS\" or \"Contact us\".",
     fontKey: 'headingFont', customKey: 'headingCustomFont',
     extras: [
-      { key: 'headingWeight', label: 'Boldness', options: WEIGHTS },
-      { key: 'headingScale', label: 'Size', options: [
-        { value: 'compact', label: 'Smaller' }, { value: 'normal', label: 'Normal' },
-        { value: 'large', label: 'Larger' }, { value: 'grand', label: 'Extra large' } ] },
+      { key: 'headingScale', label: 'Size', options: SIZES },
+      weight('headingWeight', false),
       { key: 'headingLetterSpacing', label: 'Letter spacing', options: SPACING4 },
       { key: 'headingTransform', label: 'Capitals', options: [
         { value: 'none', label: 'As typed' }, { value: 'uppercase', label: 'ALL CAPITALS' }, { value: 'capitalize', label: 'Each Word Capitalised' } ] },
@@ -199,7 +204,8 @@ const SECTIONS: SectionDef[] = [
     where: 'Product names on cards, section sub-titles and smaller headings.',
     fontKey: 'subheadingFont', customKey: 'subheadingCustomFont',
     extras: [
-      { key: 'subheadingWeight', label: 'Boldness', options: WEIGHTS.filter((w) => w.value !== '300') },
+      { key: 'subheadingScale', label: 'Size', options: SIZES },
+      weight('subheadingWeight', false),
       { key: 'subheadingLetterSpacing', label: 'Letter spacing', options: SPACING4.filter((o) => o.value !== 'ultra-wide') },
     ],
   },
@@ -211,6 +217,8 @@ const SECTIONS: SectionDef[] = [
       { key: 'bodyBaseSize', label: 'Text size', options: [
         { value: '14px', label: 'Small' }, { value: '15px', label: 'Compact' }, { value: '16px', label: 'Normal' },
         { value: '17px', label: 'Large' }, { value: '18px', label: 'Extra large' } ] },
+      weight('bodyWeight'),
+      { key: 'bodyLetterSpacing', label: 'Letter spacing', options: SPACING4.filter((o) => o.value !== 'ultra-wide') },
       { key: 'bodyLineHeight', label: 'Line spacing', options: [
         { value: '1.4', label: 'Tight' }, { value: '1.5', label: 'Normal' }, { value: '1.6', label: 'Relaxed' }, { value: '1.7', label: 'Airy' } ] },
     ],
@@ -219,7 +227,11 @@ const SECTIONS: SectionDef[] = [
     title: 'Logo / brand name',
     where: 'The "KIRTEE & ASSOCIATES" name in the top bar and the footer.',
     fontKey: 'brandFont', customKey: 'brandCustomFont',
-    extras: [{ key: 'brandLetterSpacing', label: 'Letter spacing', options: SPACING3 }],
+    extras: [
+      { key: 'brandScale', label: 'Size', options: SIZES },
+      weight('brandWeight'),
+      { key: 'brandLetterSpacing', label: 'Letter spacing', options: SPACING3 },
+    ],
   },
   {
     title: 'Menu links',
@@ -228,6 +240,7 @@ const SECTIONS: SectionDef[] = [
     extras: [
       { key: 'navSize', label: 'Text size', options: [
         { value: '11px', label: 'Small' }, { value: '12px', label: 'Normal' }, { value: '13px', label: 'Large' }, { value: '14px', label: 'Extra large' } ] },
+      weight('navWeight'),
       { key: 'navLetterSpacing', label: 'Letter spacing', options: SPACING3 },
     ],
   },
@@ -235,14 +248,19 @@ const SECTIONS: SectionDef[] = [
     title: 'Small labels & specs',
     where: 'Tiny uppercase labels above headings (e.g. "ARCHITECTURAL LIGHTING SYSTEMS") and technical details.',
     fontKey: 'accentFont', customKey: 'accentCustomFont',
-    extras: [{ key: 'accentLetterSpacing', label: 'Letter spacing', options: SPACING3 }],
+    extras: [
+      { key: 'accentScale', label: 'Size', options: SIZES },
+      weight('accentWeight'),
+      { key: 'accentLetterSpacing', label: 'Letter spacing', options: SPACING3 },
+    ],
   },
 ];
 
 const EM: Record<string, string> = {
   tight: '-0.025em', normal: '0em', wide: '0.06em', 'ultra-wide': '0.14em', 'extra-wide': '0.22em',
 };
-const SCALE: Record<string, number> = { compact: 0.9, normal: 1, large: 1.12, grand: 1.25 };
+const num = (w: string | undefined, original: number) => (w && w !== 'default' ? Number(w) : original);
+const scaled = (rem: number, scale?: string) => `${rem * (TEXT_SCALE[scale || 'normal'] || 1)}rem`;
 
 const effective = (font: string, custom?: string) => (font === 'Custom' && custom?.trim() ? custom.trim() : font || 'Inter');
 
@@ -253,24 +271,28 @@ function sampleStyle(title: string, c: TypographyConfig): { text: string; style:
     case 'Main headlines':
       return { text: 'Light, Refined.', style: {
         fontFamily: fam(c.headingFont, c.headingCustomFont), fontWeight: Number(c.headingWeight),
-        fontSize: `${1.9 * (SCALE[c.headingScale] || 1)}rem`, letterSpacing: EM[c.headingLetterSpacing],
+        fontSize: scaled(1.9, c.headingScale), letterSpacing: EM[c.headingLetterSpacing],
         textTransform: c.headingTransform } };
     case 'Sub-headings & product names':
       return { text: 'Calipso Honeycomb System', style: {
         fontFamily: fam(c.subheadingFont, c.subheadingCustomFont), fontWeight: Number(c.subheadingWeight),
-        fontSize: '1.2rem', letterSpacing: EM[c.subheadingLetterSpacing] } };
+        fontSize: scaled(1.2, c.subheadingScale), letterSpacing: EM[c.subheadingLetterSpacing] } };
     case 'Paragraph text':
       return { text: 'Bespoke architectural lighting systems engineered for exceptional spaces, crafted with precision.', style: {
-        fontFamily: fam(c.bodyFont, c.bodyCustomFont), fontSize: c.bodyBaseSize, lineHeight: c.bodyLineHeight } };
+        fontFamily: fam(c.bodyFont, c.bodyCustomFont), fontSize: c.bodyBaseSize, lineHeight: c.bodyLineHeight,
+        fontWeight: num(c.bodyWeight, 400), letterSpacing: EM[c.bodyLetterSpacing || 'normal'] } };
     case 'Logo / brand name':
       return { text: 'KIRTEE & ASSOCIATES', style: {
-        fontFamily: fam(c.brandFont, c.brandCustomFont), fontWeight: 600, fontSize: '1.1rem', letterSpacing: EM[c.brandLetterSpacing] } };
+        fontFamily: fam(c.brandFont, c.brandCustomFont), fontWeight: num(c.brandWeight, 700),
+        fontSize: scaled(1.1, c.brandScale), letterSpacing: EM[c.brandLetterSpacing] } };
     case 'Menu links':
       return { text: 'PRODUCTS   DRY GOODS   WET GOODS   CONTACT', style: {
-        fontFamily: fam(c.navFont, c.navCustomFont), fontSize: c.navSize, letterSpacing: EM[c.navLetterSpacing], fontWeight: 500 } };
+        fontFamily: fam(c.navFont, c.navCustomFont), fontSize: c.navSize, letterSpacing: EM[c.navLetterSpacing],
+        fontWeight: num(c.navWeight, 500) } };
     default:
       return { text: 'ARCHITECTURAL LIGHTING SYSTEMS  ·  2,884 lm  ·  IP68', style: {
-        fontFamily: fam(c.accentFont, c.accentCustomFont), fontSize: '0.75rem', letterSpacing: EM[c.accentLetterSpacing] } };
+        fontFamily: fam(c.accentFont, c.accentCustomFont), fontSize: scaled(0.75, c.accentScale),
+        letterSpacing: EM[c.accentLetterSpacing], fontWeight: num(c.accentWeight, 400) } };
   }
 }
 
@@ -303,7 +325,7 @@ export const AdminTypographyManager: React.FC = () => {
   // Load the chosen Google Fonts so the samples render in the real font
   useEffect(() => {
     const fonts = new Set(SECTIONS.map((s) => effective(config[s.fontKey] as string, config[s.customKey] as string | undefined)));
-    const query = [...fonts].map((f) => `family=${encodeURIComponent(f)}:wght@300;400;500;600;700`).join('&');
+    const query = [...fonts].map((f) => `family=${encodeURIComponent(f)}:wght@${weightsFor(f).join(';')}`).join('&');
     let link = document.getElementById('admin-preview-dynamic-fonts') as HTMLLinkElement | null;
     if (!link) {
       link = document.createElement('link');
@@ -374,7 +396,7 @@ export const AdminTypographyManager: React.FC = () => {
               key={p.name}
               type="button"
               title={p.description}
-              onClick={() => { setMessage(null); setConfig(p.config); }}
+              onClick={() => { setMessage(null); setConfig({ ...DEFAULT_TYPOGRAPHY, ...p.config }); }}
               style={{ padding: '0.45rem 0.9rem', border: '1px solid #d1d5db', borderRadius: '9999px', background: '#fafafa', fontSize: '0.8125rem', fontWeight: 600, color: '#111827', cursor: 'pointer' }}
             >
               {p.name}
@@ -419,16 +441,27 @@ export const AdminTypographyManager: React.FC = () => {
               )}
 
               <details style={{ marginTop: '0.9rem' }}>
-                <summary style={{ cursor: 'pointer', fontSize: '0.8125rem', fontWeight: 600, color: '#4b5563' }}>Fine-tune (size, boldness, spacing)</summary>
+                <summary style={{ cursor: 'pointer', fontSize: '0.8125rem', fontWeight: 600, color: '#4b5563' }}>Size, boldness and spacing</summary>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.75rem', marginTop: '0.75rem' }}>
-                  {sec.extras.map((ex) => (
-                    <div key={ex.key}>
-                      <label style={{ display: 'block', fontSize: '0.75rem', color: '#6b7280', marginBottom: '0.25rem' }} htmlFor={`opt-${ex.key}`}>{ex.label}</label>
-                      <select id={`opt-${ex.key}`} value={config[ex.key] as string} onChange={(e) => set(ex.key, e.target.value)} style={selectStyle}>
-                        {ex.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                      </select>
-                    </div>
-                  ))}
+                  {sec.extras.map((ex) => {
+                    const value = (config[ex.key] as string) || (ex.isWeight ? 'default' : 'normal');
+                    let options = ex.options;
+                    if (ex.isWeight) {
+                      const available = weightsFor(effective(config[sec.fontKey] as string, config[sec.customKey] as string | undefined));
+                      options = [...ex.options, ...available.map((w) => ({ value: w, label: `${WEIGHT_NAMES[w]} (${w})` }))];
+                      if (!options.some((o) => o.value === value)) {
+                        options = [...options, { value, label: `${WEIGHT_NAMES[value] || value} (not in this font)` }];
+                      }
+                    }
+                    return (
+                      <div key={ex.key}>
+                        <label style={{ display: 'block', fontSize: '0.75rem', color: '#6b7280', marginBottom: '0.25rem' }} htmlFor={`opt-${ex.key}`}>{ex.label}</label>
+                        <select id={`opt-${ex.key}`} value={value} onChange={(e) => set(ex.key, e.target.value)} style={selectStyle}>
+                          {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                        </select>
+                      </div>
+                    );
+                  })}
                 </div>
               </details>
             </section>

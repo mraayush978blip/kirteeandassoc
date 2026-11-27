@@ -595,6 +595,40 @@ function AdminDashboardContent() {
   // -------------------------------------------------------------
   // Filtered Lists & Helper Calculations
   // -------------------------------------------------------------
+  const [isReordering, setIsReordering] = useState(false);
+
+  /** Move a product to another position among the products currently listed (category filter). */
+  const moveProduct = async (id: string, toIndex: number) => {
+    const visible = filteredProducts.map((p) => p.id);
+    const from = visible.indexOf(id);
+    if (isReordering || from < 0 || toIndex < 0 || toIndex >= visible.length || toIndex === from) return;
+    const moved = [...visible];
+    moved.splice(toIndex, 0, ...moved.splice(from, 1));
+
+    // Put the re-arranged products back into the slots they occupied in the full catalogue
+    const byId = new Map(products.map((p) => [p.id, p]));
+    let next = 0;
+    const reordered = products.map((p) => (visible.includes(p.id) ? byId.get(moved[next++])! : p));
+    const previous = products;
+    setProducts(reordered.map((p, i) => ({ ...p, order: i + 1 })));
+    setIsReordering(true);
+    try {
+      const res = await fetch('/api/admin/products', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order: reordered.map((p) => p.id) }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.message);
+      showToast('New product order saved.');
+    } catch (err) {
+      setProducts(previous);
+      showToast(err instanceof Error && err.message ? err.message : 'Could not save the new order.', 'error');
+    } finally {
+      setIsReordering(false);
+    }
+  };
+
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
       const matchCat =
@@ -2175,9 +2209,15 @@ function AdminDashboardContent() {
               </div>
             </div>
 
+            <p style={{ fontSize: '0.8125rem', color: '#6b7280', margin: '0 0 0.75rem' }}>
+              {productSearch.trim()
+                ? 'Clear the search box to change the product order.'
+                : 'Products appear on the website in this order. Use the arrows, or pick a position number, to move a product.'}
+            </p>
+
             {/* Products Table / Cards List */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              {filteredProducts.map((p) => (
+              {filteredProducts.map((p, position) => (
                 <div
                   key={p.id}
                   style={{
@@ -2195,6 +2235,39 @@ function AdminDashboardContent() {
                 >
                   {/* Left: Thumbnail & Name */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                    {!productSearch.trim() && (
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}>
+                        <button
+                          type="button"
+                          onClick={() => moveProduct(p.id, position - 1)}
+                          disabled={isReordering || position === 0}
+                          aria-label={`Move ${p.name} up`}
+                          style={{ width: 30, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #d1d5db', borderRadius: 4, backgroundColor: '#fff', cursor: position === 0 ? 'default' : 'pointer', opacity: position === 0 ? 0.35 : 1 }}
+                        >
+                          <ChevronUp size={14} />
+                        </button>
+                        <select
+                          value={position}
+                          onChange={(e) => moveProduct(p.id, Number(e.target.value))}
+                          disabled={isReordering}
+                          aria-label={`Position of ${p.name}`}
+                          style={{ width: 52, fontSize: '0.75rem', padding: '0.1rem', border: '1px solid #d1d5db', borderRadius: 4, backgroundColor: '#fff' }}
+                        >
+                          {filteredProducts.map((_, i) => (
+                            <option key={i} value={i}>{i + 1}</option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => moveProduct(p.id, position + 1)}
+                          disabled={isReordering || position === filteredProducts.length - 1}
+                          aria-label={`Move ${p.name} down`}
+                          style={{ width: 30, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #d1d5db', borderRadius: 4, backgroundColor: '#fff', cursor: position === filteredProducts.length - 1 ? 'default' : 'pointer', opacity: position === filteredProducts.length - 1 ? 0.35 : 1 }}
+                        >
+                          <ChevronDown size={14} />
+                        </button>
+                      </div>
+                    )}
                     <div style={{ width: '64px', height: '64px', position: 'relative', borderRadius: '4px', overflow: 'hidden', backgroundColor: '#111827', flexShrink: 0 }}>
                       <Image src={p.heroImage?.url || ''} alt={p.name} fill style={{ objectFit: 'cover' }} sizes="120px" />
                     </div>

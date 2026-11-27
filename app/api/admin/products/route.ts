@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { getProductsFromDb, saveProductToDb, deleteProductFromDb } from '@/lib/db';
+import { getProductsFromDb, saveProductToDb, deleteProductFromDb, saveProductOrder } from '@/lib/db';
 import { requireAdmin } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
@@ -112,6 +112,30 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+/** Re-orders products. Body: { order: ["product-id", ...] } in the wanted display order. */
+export async function PATCH(req: NextRequest) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
+  const body = await req.json().catch(() => null);
+  const order: unknown = body?.order;
+  if (
+    !Array.isArray(order) ||
+    order.length === 0 ||
+    order.length > 1000 ||
+    !order.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 120) ||
+    new Set(order).size !== order.length
+  ) {
+    return NextResponse.json({ success: false, message: 'order must be a list of unique product ids.' }, { status: 400 });
+  }
+  const result = await saveProductOrder(order as string[]);
+  if (!result.success) {
+    return NextResponse.json({ success: false, message: result.error || 'Could not save the new order.' }, { status: 500 });
+  }
+  revalidateCatalog();
+  for (const p of await getProductsFromDb()) revalidateCatalog(p.slug);
+  return NextResponse.json({ success: true });
 }
 
 export async function DELETE(req: NextRequest) {

@@ -447,6 +447,22 @@ async function externalizeProductImages(product: Partial<Product>): Promise<Part
   return out;
 }
 
+/** Saves the display order of products: the first id is shown first. Only the order changes. */
+export async function saveProductOrder(ids: string[]): Promise<{ success: boolean; error?: string }> {
+  try {
+    await query(
+      `UPDATE products AS p SET order_index = v.pos
+         FROM unnest($1::text[]) WITH ORDINALITY AS v(id, pos)
+        WHERE p.id::text = v.id`,
+      [ids]
+    );
+    invalidateProductsCache();
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
 export async function productExists(idOrSlug: string): Promise<boolean> {
   const all = await getProductsFromDb();
   return all.some((p) => p.id === idOrSlug || p.slug === idOrSlug);

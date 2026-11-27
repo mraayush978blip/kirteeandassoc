@@ -294,11 +294,16 @@ export const DEFAULT_PROJECT_CTA: ProjectCtaConfig = {
   imageAlt: 'Architectural space with marble steps and indirect lighting',
 };
 
+export type FontWeightValue = '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900';
+/** 'default' keeps the website's original design for that text. */
+export type OptionalWeight = FontWeightValue | 'default';
+export type TextScale = 'compact' | 'normal' | 'large' | 'grand';
+
 export interface TypographyConfig {
   // 1. Headings (H1, H2, Hero titles, Large display text)
   headingFont: string;
   headingCustomFont?: string;
-  headingWeight: '300' | '400' | '500' | '600' | '700';
+  headingWeight: FontWeightValue;
   headingScale: 'compact' | 'normal' | 'large' | 'grand'; // 0.9, 1.0, 1.12, 1.25
   headingLetterSpacing: 'tight' | 'normal' | 'wide' | 'ultra-wide'; // -0.02em, 0, 0.04em, 0.12em
   headingTransform: 'none' | 'uppercase' | 'capitalize';
@@ -306,7 +311,8 @@ export interface TypographyConfig {
   // 2. Subheadings (H3, H4, Product Titles, Card Titles)
   subheadingFont: string;
   subheadingCustomFont?: string;
-  subheadingWeight: '400' | '500' | '600' | '700';
+  subheadingWeight: FontWeightValue;
+  subheadingScale?: TextScale;
   subheadingLetterSpacing: 'tight' | 'normal' | 'wide';
 
   // 3. Body & Content Text (Paragraphs, Descriptions, Specs, Modals, Forms)
@@ -314,12 +320,17 @@ export interface TypographyConfig {
   bodyCustomFont?: string;
   bodyBaseSize: '14px' | '15px' | '16px' | '17px' | '18px';
   bodyLineHeight: '1.4' | '1.5' | '1.6' | '1.7';
+  bodyWeight?: OptionalWeight;
+  bodyLetterSpacing?: 'tight' | 'normal' | 'wide';
 
   // 4. Brand Logo & Header Navigation
   brandFont: string;
   brandCustomFont?: string;
   brandLetterSpacing: 'normal' | 'wide' | 'extra-wide'; // 0.08em, 0.14em, 0.22em
+  brandWeight?: OptionalWeight;
+  brandScale?: TextScale;
   navFont: string;
+  navWeight?: OptionalWeight;
   navCustomFont?: string;
   navSize: '11px' | '12px' | '13px' | '14px';
   navLetterSpacing: 'normal' | 'wide' | 'extra-wide'; // 0.08em, 0.14em, 0.2em
@@ -327,6 +338,8 @@ export interface TypographyConfig {
   // 5. Technical Badges, Eyebrows & Specs (Monospace elements, Item counters)
   accentFont: string;
   accentCustomFont?: string;
+  accentWeight?: OptionalWeight;
+  accentScale?: TextScale;
   accentLetterSpacing: 'normal' | 'wide' | 'extra-wide'; // 0.14em, 0.22em, 0.3em
 }
 
@@ -340,10 +353,19 @@ export const DEFAULT_TYPOGRAPHY: TypographyConfig = {
   subheadingFont: 'Inter',
   subheadingWeight: '600',
   subheadingLetterSpacing: 'normal',
+  subheadingScale: 'normal',
 
   bodyFont: 'Inter',
   bodyBaseSize: '16px',
   bodyLineHeight: '1.5',
+  bodyWeight: 'default',
+  bodyLetterSpacing: 'normal',
+
+  brandWeight: 'default',
+  brandScale: 'normal',
+  navWeight: 'default',
+  accentWeight: 'default',
+  accentScale: 'normal',
 
   brandFont: 'Inter',
   brandLetterSpacing: 'wide',

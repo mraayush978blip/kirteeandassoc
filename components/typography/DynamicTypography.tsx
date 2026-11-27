@@ -1,5 +1,21 @@
 import React from 'react';
 import { TypographyConfig, DEFAULT_TYPOGRAPHY, sanitizeTypography } from '@/lib/site-settings-types';
+import { TEXT_SCALE, weightsFor } from '@/lib/font-weights';
+
+/** Public pages only: the admin console keeps its own fixed styling. */
+const SITE = 'body:not(:has(.admin-root-container))';
+
+/** A weight rule, or nothing when the admin kept the original design. */
+const weightRule = (selector: string, value?: string) =>
+  value && /^[1-9]00$/.test(value) ? `${selector} { font-weight: ${value} !important; }` : '';
+
+/** `zoom` scales text even where a component sets its own size. */
+const scaleRule = (selector: string, value?: string) => {
+  const z = TEXT_SCALE[value || 'normal'] || 1;
+  return z === 1 ? '' : `${selector} { zoom: ${z}; }`;
+};
+
+const under = (selectors: string[]) => selectors.map((s) => `${SITE} ${s}`).join(', ');
 
 interface DynamicTypographyProps {
   typography?: TypographyConfig;
@@ -11,29 +27,6 @@ const letterSpacingMap = {
   wide: '0.06em',
   'ultra-wide': '0.14em',
   'extra-wide': '0.22em',
-};
-
-const headingScaleMap = {
-  compact: {
-    h1: 'clamp(2.1rem, 4.5vw, 3.8rem)',
-    h2: 'clamp(1.7rem, 3.2vw, 2.5rem)',
-    h3: 'clamp(1.3rem, 2.2vw, 1.8rem)',
-  },
-  normal: {
-    h1: 'clamp(2.5rem, 5.5vw, 4.5rem)',
-    h2: 'clamp(2rem, 3.8vw, 3rem)',
-    h3: 'clamp(1.5rem, 2.5vw, 2.125rem)',
-  },
-  large: {
-    h1: 'clamp(2.85rem, 6.2vw, 5.2rem)',
-    h2: 'clamp(2.3rem, 4.2vw, 3.4rem)',
-    h3: 'clamp(1.7rem, 2.8vw, 2.4rem)',
-  },
-  grand: {
-    h1: 'clamp(3.3rem, 7.2vw, 6rem)',
-    h2: 'clamp(2.6rem, 4.8vw, 3.8rem)',
-    h3: 'clamp(1.9rem, 3.2vw, 2.7rem)',
-  },
 };
 
 export const DynamicTypography: React.FC<DynamicTypographyProps> = ({ typography = DEFAULT_TYPOGRAPHY }) => {
@@ -63,7 +56,7 @@ export const DynamicTypography: React.FC<DynamicTypographyProps> = ({ typography
   });
 
   const googleFontsQuery = Array.from(uniqueFonts)
-    .map((f) => `family=${encodeURIComponent(f)}:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400`)
+    .map((f) => `family=${encodeURIComponent(f)}:wght@${weightsFor(f).join(';')}`)
     .join('&');
 
   const headingSpacing = letterSpacingMap[typo.headingLetterSpacing] || '0em';
@@ -72,7 +65,20 @@ export const DynamicTypography: React.FC<DynamicTypographyProps> = ({ typography
   const navSpacing = letterSpacingMap[typo.navLetterSpacing] || '0.14em';
   const accentSpacing = letterSpacingMap[typo.accentLetterSpacing] || '0.22em';
 
-  const scales = headingScaleMap[typo.headingScale] || headingScaleMap.normal;
+  const accentTargets = ['.accent-mono', 'code', '.eyebrow-text', '.eyebrow', '[style*="--font-mono"]'];
+  const extraRules = [
+    scaleRule(under(['h1', 'h2']), typo.headingScale),
+    scaleRule(under(['h3', 'h4']), typo.subheadingScale),
+    weightRule(under(['p', 'li', 'input', 'textarea']), typo.bodyWeight),
+    typo.bodyLetterSpacing && typo.bodyLetterSpacing !== 'normal'
+      ? `${under(['p', 'li'])} { letter-spacing: ${letterSpacingMap[typo.bodyLetterSpacing] || '0em'}; }`
+      : '',
+    weightRule(under(['.brand-title']), typo.brandWeight),
+    scaleRule(under(['.brand-title']), typo.brandScale),
+    weightRule(under(['.desktop-nav a']), typo.navWeight),
+    weightRule(under(accentTargets), typo.accentWeight),
+    scaleRule(under(accentTargets), typo.accentScale),
+  ].join('\n');
 
   return (
     <>
@@ -94,9 +100,6 @@ export const DynamicTypography: React.FC<DynamicTypographyProps> = ({ typography
               --font-nav: "${nav}", "Inter", sans-serif;
               --font-mono: "${accent}", "JetBrains Mono", monospace;
 
-              --font-size-h1: ${scales.h1};
-              --font-size-h2: ${scales.h2};
-              --font-size-h3: ${scales.h3};
               --heading-weight: ${typo.headingWeight || '500'};
               --heading-spacing: ${headingSpacing};
               --heading-transform: ${typo.headingTransform || 'none'};
@@ -150,6 +153,8 @@ export const DynamicTypography: React.FC<DynamicTypographyProps> = ({ typography
               font-family: var(--font-mono) !important;
               letter-spacing: var(--accent-spacing) !important;
             }
+
+            ${extraRules}
           `,
         }}
       />
