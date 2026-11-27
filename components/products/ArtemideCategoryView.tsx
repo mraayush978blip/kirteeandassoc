@@ -142,7 +142,7 @@ export const ArtemideCategoryView: React.FC<ArtemideCategoryViewProps> = ({
           </div>
         )}
 
-        {/* Artemide Asymmetric Architectural Mosaic Grid (2 per row on mobile) */}
+        {/* Product grid: full rows only, one per row on phones */}
         <div
           className="catalog-products-grid"
           style={{
@@ -152,20 +152,18 @@ export const ArtemideCategoryView: React.FC<ArtemideCategoryViewProps> = ({
           }}
         >
           {filteredProducts.map((product, index) => {
-            // Determine asymmetric layout span: alternating pattern (6, 6, 12, 6, 6)
-            let colSpan = 6;
-            if (product.mosaicSpan) {
-              colSpan = product.mosaicSpan;
-            } else if (index % 5 === 2) {
-              colSpan = 12; // Large panoramic hero card
-            }
-
-            const isPanoramic = colSpan === 12;
+            // Rows are always full: pairs, and when the count is odd the last three share a row.
+            // Every photo is 16:9, the shape the admin crops to, so nothing is zoomed.
+            const total = filteredProducts.length;
+            const size =
+              total === 1 ? 'cat-full' : total % 2 === 1 && index >= total - 3 ? 'cat-third' : 'cat-half';
+            // On tablets (two columns) an odd count starts with one wide card
+            const lead = total % 2 === 1 && index === 0 ? ' cat-lead' : '';
 
             return (
               <div
                 key={product.id}
-                className={`${isPanoramic ? 'col-span-12 md:col-span-12' : 'col-span-6 md:col-span-6'} catalog-product-card`}
+                className={`catalog-product-card ${size}${lead}`}
               >
                 <Link
                   href={`/products/${product.slug}`}
@@ -173,8 +171,7 @@ export const ArtemideCategoryView: React.FC<ArtemideCategoryViewProps> = ({
                     display: 'block',
                     position: 'relative',
                     width: '100%',
-                    aspectRatio: isPanoramic ? '21 / 9' : '16 / 10',
-                    maxHeight: isPanoramic ? '540px' : '460px',
+                    aspectRatio: '16 / 9',
                     overflow: 'hidden',
                     backgroundColor: '#f3f4f6',
                     border: '1px solid #e5e7eb',
@@ -187,7 +184,7 @@ export const ArtemideCategoryView: React.FC<ArtemideCategoryViewProps> = ({
                     src={product.heroImage.url}
                     alt={product.heroImage.alt || product.name}
                     fill
-                    sizes={colSpan === 12 ? '100vw' : '(max-width: 1024px) 50vw, 50vw'}
+                    sizes={size === 'cat-full' ? '100vw' : size === 'cat-third' ? '(max-width: 600px) 100vw, 33vw' : '(max-width: 600px) 100vw, 50vw'}
                     style={{
                       objectFit: 'cover',
                       transition: 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
