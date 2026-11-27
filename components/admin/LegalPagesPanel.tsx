@@ -85,7 +85,7 @@ const PageEditor: React.FC<Props & { pageKey: LegalPageKey; slug: string; label:
         style={{ ...field, lineHeight: 1.6, resize: 'vertical' }}
       />
       <p style={{ margin: '0.35rem 0 0.9rem', fontSize: '0.75rem', color: '#6b7280', lineHeight: 1.5 }}>
-        Leave an empty line to start a new paragraph. Start a line with <strong># </strong>for a heading, or <strong>- </strong>for a bullet point.
+        You can paste text directly. Empty line = new paragraph. <strong># </strong>or <strong>## </strong>at the start of a line = heading, <strong>- </strong>= bullet point, <strong>**word**</strong> = bold.
       </p>
       <button
         type="button"
