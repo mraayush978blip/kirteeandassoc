@@ -9,15 +9,13 @@ interface Hotspot {
   id: string;
   label: string;
   value: string;
-  top: string;
-  left: string;
 }
 
 const hotspots: Hotspot[] = [
-  { id: 'h1', label: 'FINISH', value: 'Matte Black', top: '35%', left: '16%' },
-  { id: 'h2', label: 'MATERIAL', value: 'Aluminium', top: '36%', left: '80%' },
-  { id: 'h3', label: 'OPTICS', value: 'Narrow beam', top: '60%', left: '82%' },
-  { id: 'h4', label: 'DIMENSIONS', value: 'Customizable', top: '78%', left: '18%' },
+  { id: 'h1', label: 'FINISH', value: 'Matte Black' },
+  { id: 'h2', label: 'MATERIAL', value: 'Aluminium' },
+  { id: 'h3', label: 'OPTICS', value: 'Narrow beam' },
+  { id: 'h4', label: 'DIMENSIONS', value: 'Customizable' },
 ];
 
 export const BespokeInteractiveSection: React.FC = () => {
@@ -182,22 +180,12 @@ export const BespokeInteractiveSection: React.FC = () => {
           <div className="col-span-12 lg:col-span-6">
             <div
               className="bsp-stage"
-              style={{
-                position: 'relative',
-                width: '100%',
-                height: '540px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
             >
               {/* Product Visual Centerpiece */}
               <div
                 className="bsp-visual"
                 style={{
                   position: 'relative',
-                  width: '320px',
-                  height: '420px',
                   transform: 'rotate(-12deg)',
                   filter: 'drop-shadow(0 20px 40px rgba(0, 0, 0, 0.2))',
                 }}
@@ -215,19 +203,16 @@ export const BespokeInteractiveSection: React.FC = () => {
                 />
               </div>
 
-              {/* Hotspot Pins and Callout Annotations */}
+              {/* Callouts: beside the photo on wide screens, under it otherwise (never on top of it) */}
               {hotspots.map((spot) => {
                 const isHovered = activeHotspot === spot.id;
                 return (
                   <div
                     key={spot.id}
-                    className="bsp-spot"
+                    className={`bsp-spot bsp-spot-${spot.id}`}
                     onMouseEnter={() => setActiveHotspot(spot.id)}
                     onMouseLeave={() => setActiveHotspot(null)}
                     style={{
-                      position: 'absolute',
-                      top: spot.top,
-                      left: spot.left,
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.75rem',
@@ -262,7 +247,7 @@ export const BespokeInteractiveSection: React.FC = () => {
                     </div>
 
                     {/* Annotation Text */}
-                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    <div className="bsp-label" style={{ display: 'flex', flexDirection: 'column' }}>
                       <span
                         style={{
                           fontFamily: 'var(--font-sans)',
