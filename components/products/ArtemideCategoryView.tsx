@@ -35,7 +35,7 @@ export const ArtemideCategoryView: React.FC<ArtemideCategoryViewProps> = ({
     <div
       className="category-page-wrapper"
       style={{
-        paddingTop: 'calc(var(--header-height) + 1.25rem)',
+        paddingTop: 'clamp(1.5rem, 3vw, 3rem)',
         paddingBottom: '5rem',
         backgroundColor: '#ffffff',
         minHeight: '100vh',

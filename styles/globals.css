@@ -1150,7 +1150,7 @@ a {
 
   /* Category Page Header & Horizontal Filter Pills */
   .category-page-wrapper {
-    padding-top: calc(var(--header-height, 70px) + 0.5rem) !important;
+    padding-top: 1rem !important;
     padding-bottom: 3.5rem !important;
   }
   .category-filter-pills-row {

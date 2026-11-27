@@ -33,11 +33,10 @@ export default async function ContactPage() {
       className="contact-page-wrapper"
       style={{
         backgroundColor: '#ffffff',
-        minHeight: '100vh',
         position: 'relative',
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'center',
+        flexGrow: 1,
         overflowX: 'hidden',
         width: '100%',
         maxWidth: '100vw',
@@ -46,7 +45,8 @@ export default async function ContactPage() {
     >
       <main
         style={{
-          paddingTop: 'calc(var(--header-height) + clamp(2rem, 4vh, 4rem))',
+          // The header is sticky, so it already takes its own space
+          paddingTop: 'clamp(1.5rem, 3vw, 3rem)',
           paddingBottom: 'clamp(3rem, 5vh, 5.5rem)',
           width: '100%',
           overflowX: 'hidden',
@@ -69,7 +69,7 @@ export default async function ContactPage() {
               display: 'grid',
               gridTemplateColumns: 'repeat(12, 1fr)',
               gap: 'clamp(2rem, 5vw, 6.5rem)',
-              alignItems: 'center',
+              alignItems: 'start',
               width: '100%',
               boxSizing: 'border-box',
             }}

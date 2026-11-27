@@ -17,7 +17,7 @@ export default function NotFound() {
         alignItems: 'center',
         backgroundColor: '#ffffff',
         color: '#111827',
-        paddingTop: 'calc(var(--header-height) + clamp(2.5rem, 7vw, 5rem))',
+        paddingTop: 'clamp(2.5rem, 7vw, 5rem)',
         paddingBottom: 'clamp(3rem, 8vw, 6rem)',
       }}
     >
