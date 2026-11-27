@@ -28,7 +28,9 @@ import {
   ProcessConfig,
   ProjectCtaConfig,
   TypographyConfig,
+  getLegalPage,
 } from '@/lib/site-settings';
+import { isLegalPageKey, sanitizeLegalPage } from '@/lib/legal-pages';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -85,6 +87,10 @@ export async function GET(req: NextRequest) {
     if (key === 'project_cta' || key === 'home_project_cta') {
       const projectCta = await getSetting<ProjectCtaConfig>('home_project_cta', DEFAULT_PROJECT_CTA);
       return NextResponse.json({ success: true, data: projectCta }, { headers: NO_CACHE_HEADERS });
+    }
+
+    if (isLegalPageKey(key)) {
+      return NextResponse.json({ success: true, data: await getLegalPage(key) }, { headers: NO_CACHE_HEADERS });
     }
 
     if (key === 'brand' || key === 'site_brand') {
@@ -158,6 +164,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: `Invalid value shape for "${key}"` }, { status: 400 });
     }
     if (key === 'site_typography') value = sanitizeTypography(value);
+    if (isLegalPageKey(key)) value = sanitizeLegalPage(key, value);
     if (key === 'site_brand') {
       const v = value as Record<string, unknown>;
       if (typeof v.logoUrl === 'string' && !isSafeLogoUrl(v.logoUrl.trim())) {
@@ -179,6 +186,9 @@ export async function POST(req: NextRequest) {
     try {
       revalidatePath('/', 'layout');
       revalidatePath('/contact');
+      revalidatePath('/projects');
+      revalidatePath('/warranty');
+      revalidatePath('/terms');
       revalidatePath('/dry-goods');
       revalidatePath('/wet-goods');
     } catch (e) {

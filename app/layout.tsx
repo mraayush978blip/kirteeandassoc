@@ -5,7 +5,14 @@ import { Footer } from '@/components/layout/Footer';
 import { siteConfig } from '@/config/site';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { DynamicTypography } from '@/components/typography/DynamicTypography';
-import { getSetting, getBrand, DEFAULT_TYPOGRAPHY, TypographyConfig } from '@/lib/site-settings';
+import {
+  getSetting,
+  getBrand,
+  DEFAULT_TYPOGRAPHY,
+  DEFAULT_PROJECT_SETTINGS,
+  TypographyConfig,
+  ProjectSettings,
+} from '@/lib/site-settings';
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -76,10 +83,12 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [typography, brand] = await Promise.all([
+  const [typography, brand, projectSettings] = await Promise.all([
     getSetting<TypographyConfig>('site_typography', DEFAULT_TYPOGRAPHY),
     getBrand(),
+    getSetting<ProjectSettings>('project_settings', DEFAULT_PROJECT_SETTINGS),
   ]);
+  const showProjects = Boolean(projectSettings?.showOnWebsite);
 
   return (
     <html lang="en">
@@ -92,11 +101,11 @@ export default async function RootLayout({
         <a href="#main-content" className="skip-to-content">
           Skip to main content
         </a>
-        <Header brand={brand} />
+        <Header brand={brand} showProjects={showProjects} />
         <main id="main-content" style={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
           {children}
         </main>
-        <Footer brand={brand} />
+        <Footer brand={brand} showProjects={showProjects} />
         <JsonLd type="organization" brandName={brand.brandName} logoUrl={brand.logoUrl} />
       </body>
     </html>

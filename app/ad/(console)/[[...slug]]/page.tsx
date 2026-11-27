@@ -52,6 +52,7 @@ import { formatBytes } from '@/lib/format';
 import { AdminChrome, AdminTab } from '@/components/admin/AdminChrome';
 import { EnquiriesPanel } from '@/components/admin/EnquiriesPanel';
 import { BrandPanel } from '@/components/admin/BrandPanel';
+import { LegalPagesPanel } from '@/components/admin/LegalPagesPanel';
 import { useAdminUser } from '@/components/admin/AdminUserContext';
 import { Product, ProductSpecification, ProductImage } from '@/types/product';
 import {
@@ -75,6 +76,7 @@ import {
 import { ProductGridBuilder, GridPhotoItem } from '@/components/admin/ProductGridBuilder';
 import { ImageCropperModal } from '@/components/admin/ImageCropperModal';
 import { ImageField } from '@/components/admin/ImageField';
+import { projectPhotoRatio } from '@/lib/project-layout';
 import { AdminTypographyManager } from '@/components/admin/AdminTypographyManager';
 
 
@@ -296,6 +298,8 @@ function AdminDashboardContent() {
       setActiveTab('enquiries');
     } else if (mainSection === 'brand') {
       setActiveTab('brand');
+    } else if (mainSection === 'pages') {
+      setActiveTab('pages');
     } else if (mainSection === 'contact') {
       setActiveTab('contact');
     } else if (mainSection === 'typography') {
@@ -2456,10 +2460,10 @@ function AdminDashboardContent() {
             >
               <div>
                 <h3 style={{ margin: '0 0 0.35rem 0', fontSize: '1rem', fontWeight: 600, color: '#111827' }}>
-                  Display Projects Section on Website
+                  Show Projects Page on Website
                 </h3>
                 <p style={{ margin: 0, fontSize: '0.8125rem', color: '#6b7280', maxWidth: '600px' }}>
-                  Toggle OFF to hide the projects showcase from the public homepage until you have professional project photography ready. When OFF, no empty gaps or placeholders appear.
+                  ON: a “Projects” link appears in the website menu and opens the Projects page. OFF: the link and the page are both hidden from visitors.
                 </p>
               </div>
 
@@ -2587,6 +2591,7 @@ function AdminDashboardContent() {
         {activeTab === 'enquiries' && <EnquiriesPanel onStatsChange={setEnquiryStats} showToast={showToast} />}
 
         {activeTab === 'brand' && <BrandPanel showToast={showToast} />}
+        {activeTab === 'pages' && <LegalPagesPanel showToast={showToast} />}
 
         {/* ======================================================== */}
         {/* 5. CONTACT & WHATSAPP REDIRECTION TAB */}
@@ -4172,11 +4177,30 @@ function AdminDashboardContent() {
                 </div>
               </div>
 
+              <div>
+                <label htmlFor="project-shape" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#374151', marginBottom: '0.35rem' }}>
+                  Photo shape on the Projects page
+                </label>
+                <select
+                  id="project-shape"
+                  value={editingProject.imageShape || 'landscape'}
+                  onChange={(e) => {
+                    const imageShape = e.target.value as 'landscape' | 'portrait';
+                    if (editingProject.imageUrl && !confirm('A different shape needs the photo to be uploaded and cropped again. Remove the current photo and change the shape?')) return;
+                    setEditingProject({ ...editingProject, imageShape, imageUrl: '' });
+                  }}
+                  style={{ width: '100%', padding: '0.55rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem', backgroundColor: '#ffffff' }}
+                >
+                  <option value="landscape">Wide photo (7:5)</option>
+                  <option value="portrait">Tall photo (2:3)</option>
+                </select>
+              </div>
+
               <ImageField
                 label="Project photo"
                 value={editingProject.imageUrl}
                 onChange={(url) => setEditingProject({ ...editingProject, imageUrl: url })}
-                ratio="16:11"
+                ratio={projectPhotoRatio(editingProject.imageShape)}
               />
 
               <div>

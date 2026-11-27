@@ -9,6 +9,7 @@ import {
   Layers,
   Inbox,
   BadgeCheck,
+  FileText,
   MessageSquare,
   Type,
   Settings,
@@ -25,6 +26,7 @@ export type AdminTab =
   | 'projects'
   | 'enquiries'
   | 'brand'
+  | 'pages'
   | 'contact'
   | 'typography'
   | 'settings';
@@ -37,6 +39,7 @@ export const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ComponentTyp
   { id: 'projects', label: 'Projects', icon: Layers },
   { id: 'enquiries', label: 'Enquiries', icon: Inbox },
   { id: 'brand', label: 'Brand & Logo', icon: BadgeCheck },
+  { id: 'pages', label: 'Warranty & Terms', icon: FileText },
   { id: 'contact', label: 'Contact & WhatsApp', icon: MessageSquare },
   { id: 'typography', label: 'Typography & Fonts', icon: Type },
   { id: 'settings', label: 'Settings & Storage', icon: Settings },

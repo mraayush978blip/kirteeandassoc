@@ -7,8 +7,13 @@ import { LinkedinIcon, InstagramIcon } from '@/components/ui/Icons';
 import { MapPin } from 'lucide-react';
 import { BrandConfig, DEFAULT_BRAND } from '@/lib/site-settings-types';
 import { BrandMark } from '@/components/layout/BrandMark';
+import { mainNavigation } from '@/config/navigation';
+import { LEGAL_PAGES } from '@/lib/legal-pages';
 
-export const Footer: React.FC<{ brand?: BrandConfig }> = ({ brand = DEFAULT_BRAND }) => {
+export const Footer: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> = ({
+  brand = DEFAULT_BRAND,
+  showProjects = false,
+}) => {
   const pathname = usePathname();
   const currentYear = new Date().getFullYear();
 
@@ -120,75 +125,26 @@ export const Footer: React.FC<{ brand?: BrandConfig }> = ({ brand = DEFAULT_BRAN
               >
                 NAVIGATION
               </span>
-              <Link
-                href="/"
-                style={{
-                  fontFamily: 'var(--font-nav, var(--font-sans))',
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.14em',
-                  color: '#374151',
-                  textDecoration: 'none',
-                  transition: 'color 0.2s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#111827')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = '#374151')}
-              >
-                HOME
-              </Link>
-
-              <Link
-                href="/dry-goods"
-                style={{
-                  fontFamily: 'var(--font-nav, var(--font-sans))',
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.14em',
-                  color: '#374151',
-                  textDecoration: 'none',
-                  transition: 'color 0.2s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#111827')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = '#374151')}
-              >
-                DRY GOODS
-              </Link>
-              <Link
-                href="/wet-goods"
-                style={{
-                  fontFamily: 'var(--font-nav, var(--font-sans))',
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.14em',
-                  color: '#374151',
-                  textDecoration: 'none',
-                  transition: 'color 0.2s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#111827')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = '#374151')}
-              >
-                WET GOODS
-              </Link>
-              <Link
-                href="/contact"
-                style={{
-                  fontFamily: 'var(--font-nav, var(--font-sans))',
-                  fontSize: '0.75rem',
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.14em',
-                  color: '#374151',
-                  textDecoration: 'none',
-                  transition: 'color 0.2s ease',
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#111827')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = '#374151')}
-              >
-                CONTACT
-              </Link>
+              {mainNavigation(showProjects).map(({ label, href }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  style={{
+                    fontFamily: 'var(--font-nav, var(--font-sans))',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.14em',
+                    color: '#374151',
+                    textDecoration: 'none',
+                    transition: 'color 0.2s ease',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.color = '#111827')}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = '#374151')}
+                >
+                  {label}
+                </Link>
+              ))}
             </nav>
 
             {/* Studio Location Info */}
@@ -266,6 +222,20 @@ export const Footer: React.FC<{ brand?: BrandConfig }> = ({ brand = DEFAULT_BRAN
           <div>
             &copy; {currentYear} {brand.brandName}. All rights reserved.
           </div>
+
+          <nav aria-label="Legal" style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem' }}>
+            {LEGAL_PAGES.map((p) => (
+              <Link
+                key={p.slug}
+                href={`/${p.slug}`}
+                style={{ color: '#6b7280', textDecoration: 'none', transition: 'color 0.2s ease' }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = '#111827')}
+                onMouseLeave={(e) => (e.currentTarget.style.color = '#6b7280')}
+              >
+                {p.label}
+              </Link>
+            ))}
+          </nav>
 
         </div>
       </div>

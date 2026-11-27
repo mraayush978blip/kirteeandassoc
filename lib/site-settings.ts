@@ -4,6 +4,7 @@ import { query, persistenceOk } from '@/lib/db';
 import { writeFileAtomic } from '@/lib/fs-atomic';
 
 export * from './site-settings-types';
+import { LegalPageContent, LegalPageKey, sanitizeLegalPage } from './legal-pages';
 /** Only these keys may be read/written through the admin API (also prevents path traversal). */
 export const ALLOWED_SETTING_KEYS = [
   'hero_slides',
@@ -16,6 +17,8 @@ export const ALLOWED_SETTING_KEYS = [
   'home_project_cta',
   'site_typography',
   'site_brand',
+  'page_warranty',
+  'page_terms',
 ] as const;
 
 export function isAllowedSettingKey(key: unknown): key is (typeof ALLOWED_SETTING_KEYS)[number] {
@@ -23,7 +26,7 @@ export function isAllowedSettingKey(key: unknown): key is (typeof ALLOWED_SETTIN
 }
 
 /** These live ONLY in the database: never read from or written to local files. */
-const DB_ONLY_KEYS: readonly string[] = ['site_projects', 'project_settings'];
+const DB_ONLY_KEYS: readonly string[] = ['site_projects', 'project_settings', 'page_warranty', 'page_terms'];
 
 const LOCAL_STORAGE_DIR = path.join(process.cwd(), 'data');
 
@@ -150,4 +153,9 @@ import { BrandConfig, DEFAULT_BRAND, sanitizeBrand } from './site-settings-types
 /** Brand name + logo, always returned in a safe, complete shape. */
 export async function getBrand(): Promise<BrandConfig> {
   return sanitizeBrand({ ...DEFAULT_BRAND, ...(await getSetting<Partial<BrandConfig>>('site_brand', DEFAULT_BRAND)) });
+}
+
+/** Warranty / Terms page text, always returned in a safe, complete shape. */
+export async function getLegalPage(key: LegalPageKey): Promise<LegalPageContent> {
+  return sanitizeLegalPage(key, await getSetting<unknown>(key, null));
 }

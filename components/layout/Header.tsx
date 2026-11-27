@@ -6,8 +6,12 @@ import { usePathname } from 'next/navigation';
 import { X, ArrowUpRight } from 'lucide-react';
 import { BrandConfig, DEFAULT_BRAND } from '@/lib/site-settings-types';
 import { BrandMark } from '@/components/layout/BrandMark';
+import { mainNavigation } from '@/config/navigation';
 
-export const Header: React.FC<{ brand?: BrandConfig }> = ({ brand = DEFAULT_BRAND }) => {
+export const Header: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> = ({
+  brand = DEFAULT_BRAND,
+  showProjects = false,
+}) => {
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -121,165 +125,37 @@ export const Header: React.FC<{ brand?: BrandConfig }> = ({ brand = DEFAULT_BRAN
             }}
             className="desktop-nav"
           >
-            {/* 1. HOME */}
-            <Link
-              href="/"
-              style={{
-                position: 'relative',
-                fontFamily: 'var(--font-sans)',
-                fontSize: '0.75rem',
-                fontWeight: pathname === '/' ? 700 : 500,
-                textTransform: 'uppercase',
-                letterSpacing: '0.14em',
-                color: isLightHeader
-                  ? pathname === '/' ? '#111827' : '#4b5563'
-                  : pathname === '/' ? '#E9E6DE' : '#96938C',
-                transition: 'color 0.2s ease',
-                textDecoration: 'none',
-                padding: '0.4rem 0',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = isLightHeader ? '#111827' : '#E9E6DE')}
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.color = isLightHeader
-                  ? pathname === '/' ? '#111827' : '#4b5563'
-                  : pathname === '/' ? '#E9E6DE' : '#96938C')
-              }
-            >
-              <span>HOME</span>
-              {pathname === '/' && (
-                <span
+            {mainNavigation(showProjects).map(({ label, href }) => {
+              const active = pathname === href;
+              const idle = isLightHeader ? (active ? '#111827' : '#4b5563') : active ? '#E9E6DE' : '#96938C';
+              const hover = isLightHeader ? '#111827' : '#E9E6DE';
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
                   style={{
-                    position: 'absolute',
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    height: '2px',
-                    backgroundColor: isLightHeader ? '#111827' : '#E9E6DE',
-                    borderRadius: '1px',
+                    position: 'relative',
+                    fontFamily: 'var(--font-sans)',
+                    fontSize: '0.75rem',
+                    fontWeight: active ? 700 : 500,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.14em',
+                    color: idle,
+                    transition: 'color 0.2s ease',
+                    textDecoration: 'none',
+                    padding: '0.4rem 0',
                   }}
-                />
-              )}
-            </Link>
-
-            {/* 2. DRY GOODS */}
-            <Link
-              href="/dry-goods"
-              style={{
-                position: 'relative',
-                fontFamily: 'var(--font-sans)',
-                fontSize: '0.75rem',
-                fontWeight: pathname === '/dry-goods' ? 700 : 500,
-                textTransform: 'uppercase',
-                letterSpacing: '0.14em',
-                color: isLightHeader
-                  ? pathname === '/dry-goods' ? '#111827' : '#4b5563'
-                  : pathname === '/dry-goods' ? '#E9E6DE' : '#96938C',
-                transition: 'color 0.2s ease',
-                textDecoration: 'none',
-                padding: '0.4rem 0',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = isLightHeader ? '#111827' : '#E9E6DE')}
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.color = isLightHeader
-                  ? pathname === '/dry-goods' ? '#111827' : '#4b5563'
-                  : pathname === '/dry-goods' ? '#E9E6DE' : '#96938C')
-              }
-            >
-              <span>DRY GOODS</span>
-              {pathname === '/dry-goods' && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    height: '2px',
-                    backgroundColor: isLightHeader ? '#111827' : '#E9E6DE',
-                    borderRadius: '1px',
-                  }}
-                />
-              )}
-            </Link>
-
-            {/* 3. WET GOODS */}
-            <Link
-              href="/wet-goods"
-              style={{
-                position: 'relative',
-                fontFamily: 'var(--font-sans)',
-                fontSize: '0.75rem',
-                fontWeight: pathname === '/wet-goods' ? 700 : 500,
-                textTransform: 'uppercase',
-                letterSpacing: '0.14em',
-                color: isLightHeader
-                  ? pathname === '/wet-goods' ? '#111827' : '#4b5563'
-                  : pathname === '/wet-goods' ? '#E9E6DE' : '#96938C',
-                transition: 'color 0.2s ease',
-                textDecoration: 'none',
-                padding: '0.4rem 0',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = isLightHeader ? '#111827' : '#E9E6DE')}
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.color = isLightHeader
-                  ? pathname === '/wet-goods' ? '#111827' : '#4b5563'
-                  : pathname === '/wet-goods' ? '#E9E6DE' : '#96938C')
-              }
-            >
-              <span>WET GOODS</span>
-              {pathname === '/wet-goods' && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    height: '2px',
-                    backgroundColor: isLightHeader ? '#111827' : '#E9E6DE',
-                    borderRadius: '1px',
-                  }}
-                />
-              )}
-            </Link>
-
-            {/* 4. CONTACT */}
-            <Link
-              href="/contact"
-              style={{
-                position: 'relative',
-                fontFamily: 'var(--font-sans)',
-                fontSize: '0.75rem',
-                fontWeight: pathname === '/contact' ? 700 : 500,
-                textTransform: 'uppercase',
-                letterSpacing: '0.14em',
-                color: isLightHeader
-                  ? pathname === '/contact' ? '#111827' : '#4b5563'
-                  : pathname === '/contact' ? '#E9E6DE' : '#96938C',
-                transition: 'color 0.2s ease',
-                textDecoration: 'none',
-                padding: '0.4rem 0',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = isLightHeader ? '#111827' : '#E9E6DE')}
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.color = isLightHeader
-                  ? pathname === '/contact' ? '#111827' : '#4b5563'
-                  : pathname === '/contact' ? '#E9E6DE' : '#96938C')
-              }
-            >
-              <span>CONTACT</span>
-              {pathname === '/contact' && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    height: '2px',
-                    backgroundColor: isLightHeader ? '#111827' : '#E9E6DE',
-                    borderRadius: '1px',
-                  }}
-                />
-              )}
-            </Link>
+                  onMouseEnter={(e) => (e.currentTarget.style.color = hover)}
+                  onMouseLeave={(e) => (e.currentTarget.style.color = idle)}
+                >
+                  <span>{label}</span>
+                  {active && (
+                    <span style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '2px', backgroundColor: hover, borderRadius: '1px' }} />
+                  )}
+                </Link>
+              );
+            })}
           </nav>
 
           {/* Mobile Right Action Area: Hamburger Toggle */}
@@ -359,7 +235,7 @@ export const Header: React.FC<{ brand?: BrandConfig }> = ({ brand = DEFAULT_BRAN
                   textTransform: 'uppercase',
                 }}
               >
-                ZENVORA
+                {brand.brandName}
               </span>
               <span
                 style={{
@@ -372,7 +248,7 @@ export const Header: React.FC<{ brand?: BrandConfig }> = ({ brand = DEFAULT_BRAN
                   marginTop: '2px',
                 }}
               >
-                ARCHITECTURAL LIGHTING
+                {brand.tagline}
               </span>
             </div>
 
@@ -411,79 +287,25 @@ export const Header: React.FC<{ brand?: BrandConfig }> = ({ brand = DEFAULT_BRAN
               maxWidth: '480px',
             }}
           >
-
-
-            {/* 1. HOME */}
-            <Link
-              href="/"
-              onClick={() => setIsMobileMenuOpen(false)}
-              style={{
-                fontFamily: 'var(--font-sans)',
-                fontSize: 'clamp(1.1875rem, 4.5vw, 1.45rem)',
-                fontWeight: 600,
-                color: pathname === '/' ? 'var(--color-accent)' : '#ffffff',
-                textDecoration: 'none',
-                letterSpacing: '0.14em',
-                textTransform: 'uppercase',
-                transition: 'color 0.2s ease',
-              }}
-            >
-              HOME
-            </Link>
-
-            {/* 2. DRY GOODS */}
-            <Link
-              href="/dry-goods"
-              onClick={() => setIsMobileMenuOpen(false)}
-              style={{
-                fontFamily: 'var(--font-sans)',
-                fontSize: 'clamp(1.1875rem, 4.5vw, 1.45rem)',
-                fontWeight: 600,
-                color: pathname === '/dry-goods' ? 'var(--color-accent)' : '#ffffff',
-                textDecoration: 'none',
-                letterSpacing: '0.14em',
-                textTransform: 'uppercase',
-                transition: 'color 0.2s ease',
-              }}
-            >
-              DRY GOODS
-            </Link>
-
-            {/* 3. WET GOODS */}
-            <Link
-              href="/wet-goods"
-              onClick={() => setIsMobileMenuOpen(false)}
-              style={{
-                fontFamily: 'var(--font-sans)',
-                fontSize: 'clamp(1.1875rem, 4.5vw, 1.45rem)',
-                fontWeight: 600,
-                color: pathname === '/wet-goods' ? 'var(--color-accent)' : '#ffffff',
-                textDecoration: 'none',
-                letterSpacing: '0.14em',
-                textTransform: 'uppercase',
-                transition: 'color 0.2s ease',
-              }}
-            >
-              WET GOODS
-            </Link>
-
-            {/* 4. CONTACT */}
-            <Link
-              href="/contact"
-              onClick={() => setIsMobileMenuOpen(false)}
-              style={{
-                fontFamily: 'var(--font-sans)',
-                fontSize: 'clamp(1.1875rem, 4.5vw, 1.45rem)',
-                fontWeight: 600,
-                color: pathname === '/contact' ? 'var(--color-accent)' : '#ffffff',
-                textDecoration: 'none',
-                letterSpacing: '0.14em',
-                textTransform: 'uppercase',
-                transition: 'color 0.2s ease',
-              }}
-            >
-              CONTACT
-            </Link>
+            {mainNavigation(showProjects).map(({ label, href }) => (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setIsMobileMenuOpen(false)}
+                style={{
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: 'clamp(1.1875rem, 4.5vw, 1.45rem)',
+                  fontWeight: 600,
+                  color: pathname === href ? 'var(--color-accent)' : '#ffffff',
+                  textDecoration: 'none',
+                  letterSpacing: '0.14em',
+                  textTransform: 'uppercase',
+                  transition: 'color 0.2s ease',
+                }}
+              >
+                {label}
+              </Link>
+            ))}
           </div>
 
           {/* Drawer Footer: Get In Touch CTA */}

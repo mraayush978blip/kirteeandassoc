@@ -20,6 +20,8 @@ export interface ProjectConfig {
   year?: string;
   description?: string;
   imageUrl: string;
+  /** Shape of the photo on the Projects page (default: landscape) */
+  imageShape?: 'landscape' | 'portrait';
   slug: string;
   order: number;
   isFeatured?: boolean;
