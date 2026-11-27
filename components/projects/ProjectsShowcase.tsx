@@ -59,7 +59,7 @@ export const ProjectsShowcase: React.FC<{ projects: ProjectConfig[] }> = ({ proj
                     onClick={() => setOpen(p)}
                     aria-haspopup="dialog"
                     aria-label={`Read about ${p.title}`}
-                    style={{ aspectRatio: ratioCss(projectPhotoRatio(shape)) }}
+                    style={{ position: 'relative', overflow: 'hidden', aspectRatio: ratioCss(projectPhotoRatio(shape)) }}
                   >
                     {p.imageUrl && (
                       <Image
