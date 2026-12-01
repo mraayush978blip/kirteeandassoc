@@ -62,9 +62,16 @@ export default async function ProductDetailPage({ params }: ProductDetailPagePro
   }
 
   const allProducts = await getProductsFromDb();
-  const relatedProducts = allProducts
-    .filter((p) => p.slug !== product.slug && p.catalogType === product.catalogType && p.status === 'published')
-    .slice(0, 3);
+  // Related products: chosen in the admin, otherwise others from the same catalogue
+  const published = allProducts.filter((p) => p.slug !== product.slug && p.status === 'published');
+  const chosen = product.related?.mode === 'manual' ? product.related.slugs : [];
+  const picked = chosen.map((s) => published.find((p) => p.slug === s)).filter((p) => p !== undefined);
+  const relatedProducts =
+    product.related?.mode === 'hidden'
+      ? []
+      : picked.length > 0
+        ? picked.slice(0, 3)
+        : published.filter((p) => p.catalogType === product.catalogType).slice(0, 3);
 
   return (
     <>

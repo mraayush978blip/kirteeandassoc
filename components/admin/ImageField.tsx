@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import { Upload, Trash2, Loader2 } from 'lucide-react';
 import { ImageCropperModal } from './ImageCropperModal';
 import { ratioCss } from '@/lib/photo-grid';
+import { uploadImage } from '@/lib/upload-image';
 
 interface ImageFieldProps {
   label: string;
@@ -15,8 +16,7 @@ interface ImageFieldProps {
 }
 
 /**
- * Non-technical image picker: preview, "Upload photo" (crop to the exact shape, then stored),
- * and a collapsed "paste a link instead" option.
+ * Non-technical image picker: preview and "Upload photo" (crop to the exact shape, then stored).
  */
 export const ImageField: React.FC<ImageFieldProps> = ({ label, value, onChange, ratio, hint }) => {
   const input = useRef<HTMLInputElement>(null);
@@ -40,15 +40,7 @@ export const ImageField: React.FC<ImageFieldProps> = ({ label, value, onChange, 
     setBusy(true);
     setError('');
     try {
-      const fd = new FormData();
-      fd.append('files', new File([r.blob], r.filename, { type: 'image/webp' }));
-      fd.append('quality', '85');
-      fd.append('maxWidth', '2048');
-      const res = await fetch('/api/admin/compress', { method: 'POST', body: fd });
-      const data = await res.json().catch(() => ({}));
-      const url = data?.files?.[0]?.url;
-      if (!res.ok || !data?.success || !url) throw new Error(data?.message || data?.error || 'Upload failed.');
-      onChange(url);
+      onChange(await uploadImage(r.blob, r.filename));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed. Please try again.');
     } finally {
@@ -111,16 +103,6 @@ export const ImageField: React.FC<ImageFieldProps> = ({ label, value, onChange, 
           </span>
         </div>
       </div>
-      <details style={{ marginTop: '0.6rem' }}>
-        <summary style={{ fontSize: '0.75rem', color: '#6b7280', cursor: 'pointer' }}>Or paste a photo link instead</summary>
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="https://…"
-          style={{ width: '100%', marginTop: '0.4rem', padding: '0.5rem', borderRadius: 4, border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
-        />
-      </details>
       {error && (
         <p role="alert" style={{ margin: '0.5rem 0 0', fontSize: '0.8125rem', color: '#b91c1c' }}>
           {error}

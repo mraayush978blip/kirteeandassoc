@@ -35,7 +35,6 @@ export const JsonLd: React.FC<JsonLdProps> = ({ type, product, breadcrumbs, bran
           },
           sameAs: [
             siteConfig.social.instagram,
-            siteConfig.social.linkedin,
             siteConfig.social.youtube,
           ],
         },

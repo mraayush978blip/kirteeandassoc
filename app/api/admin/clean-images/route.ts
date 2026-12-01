@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs/promises';
 import path from 'path';
-import { getProductsFromDb, query } from '@/lib/db';
-import { getSetting, DEFAULT_HERO_SLIDES, DEFAULT_PROJECTS, HeroSlideConfig, ProjectConfig } from '@/lib/site-settings';
+import { query } from '@/lib/db';
 import { getAllSiteImages } from '@/lib/site-images';
 import { requireAdmin } from '@/lib/admin-auth';
 import { deleteMedia, isSafeFilename } from '@/lib/media-storage';
@@ -46,34 +45,31 @@ async function scanSourceReferences(): Promise<{ names: Set<string>; scanned: bo
 
 async function collectUsedFilenames(): Promise<{ used: Set<string>; sourceScanned: boolean }> {
   const used = new Set<string>();
-  const addUrl = (u?: string) => {
-    if (!u) return;
-    for (const m of u.matchAll(/([A-Za-z0-9][A-Za-z0-9._-]*\.webp)(?:$|[?#])/g)) used.add(m[1]);
+  const addText = (text?: string) => {
+    // Split into filename-like words first: a single pass, fast even for very large values
+    for (const word of (text || '').match(/[A-Za-z0-9._-]+/g) || []) {
+      if (word.endsWith('.webp')) used.add(word);
+    }
   };
 
-  const products = await getProductsFromDb();
-  for (const p of products) {
-    addUrl(p.heroImage?.url);
-    p.heroCarouselImages?.forEach((g) => addUrl(g?.url));
-    p.gallery?.forEach((g) => addUrl(g?.url));
-    addUrl(p.seo?.ogImage);
-  }
-  const heroSlides = await getSetting<HeroSlideConfig[]>('hero_slides', DEFAULT_HERO_SLIDES);
-  heroSlides.forEach((s) => addUrl(s.imageUrl));
-  const projects = await getSetting<ProjectConfig[]>('site_projects', DEFAULT_PROJECTS);
-  projects.forEach((p) => addUrl(p.imageUrl));
-  // Other settings (CTA image, philosophy images, etc.) are scanned as raw JSON text
-  for (const key of ['home_philosophy', 'home_why_choose_us', 'home_process', 'home_project_cta', 'site_contact']) {
-    const value = await getSetting<unknown>(key, {});
-    addUrl(JSON.stringify(value));
-    for (const m of JSON.stringify(value).matchAll(MEDIA_REF_RE)) used.add(m[1]);
-  }
-  (await getAllSiteImages()).forEach((s) => addUrl(s.url));
+  // EVERY product and EVERY setting is searched as raw text, so a new image field (logo, section
+  // photo, ...) can never be forgotten. These queries deliberately throw if the database fails:
+  // treating "could not read" as "not used" would delete photos that are live.
+  const [products, settings] = await Promise.all([
+    query<{ doc: string }>('SELECT row_to_json(p)::text AS doc FROM products p'),
+    query<{ doc: string }>('SELECT value::text AS doc FROM site_settings'),
+  ]);
+  [...products.rows, ...settings.rows].forEach((r) => addText(r.doc));
+  (await getAllSiteImages()).forEach((s) => addText(s.url));
 
   const src = await scanSourceReferences();
   src.names.forEach((n) => used.add(n));
   return { used, sourceScanned: src.scanned };
 }
+
+/** A photo uploaded recently may belong to a form that has not been saved yet. */
+const KEEP_RECENT_MS = 24 * 60 * 60 * 1000;
+const isRecent = (createdAt: string) => Date.now() - new Date(createdAt).getTime() < KEEP_RECENT_MS;
 
 async function listMediaFiles() {
   const out: { filename: string; url: string; sizeBytes: number; createdAt: string }[] = [];
@@ -103,7 +99,7 @@ export async function GET(req: NextRequest) {
   if (denied) return denied;
   try {
     const [{ used, sourceScanned }, all] = await Promise.all([collectUsedFilenames(), listMediaFiles()]);
-    const unusedImages = all.filter((m) => !used.has(m.filename));
+    const unusedImages = all.filter((m) => !used.has(m.filename) && !isRecent(m.createdAt));
     const totalStorageBytes = all.reduce((n, m) => n + m.sizeBytes, 0);
     const unusedStorageBytes = unusedImages.reduce((n, m) => n + m.sizeBytes, 0);
 
@@ -150,12 +146,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const recent = new Set((await listMediaFiles()).filter((m) => isRecent(m.createdAt)).map((m) => m.filename));
+
     let deletedCount = 0;
     let freedBytes = 0;
     const skipped: string[] = [];
 
     for (const filename of filenames) {
-      if (!isSafeFilename(filename) || used.has(filename)) {
+      if (!isSafeFilename(filename) || used.has(filename) || recent.has(filename)) {
         skipped.push(filename);
         continue;
       }

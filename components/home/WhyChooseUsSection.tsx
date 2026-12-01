@@ -6,55 +6,6 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { useSiteImages } from '@/lib/useSiteImages';
 
-interface ValuePillar {
-  id: string;
-  num: string;
-  tag: string;
-  title: string;
-  metric: string;
-  description: string;
-  image: string;
-}
-
-const pillars: ValuePillar[] = [
-  {
-    id: 'p1',
-    num: '01',
-    tag: 'BESPOKE TAILORING',
-    title: 'Custom Spatial Geometry',
-    metric: '100% Tailored',
-    description: 'Custom lengths, mounting junctions, and RAL finishes engineered to your architectural drawings.',
-    image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=85',
-  },
-  {
-    id: 'p2',
-    num: '02',
-    tag: 'OPTICAL PRECISION',
-    title: 'Zero-Glare Purity',
-    metric: 'UGR < 10',
-    description: 'Micro-engineered fractal apertures delivering absolute visual comfort with CRI 90+ spectral fidelity.',
-    image: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=85',
-  },
-  {
-    id: 'p3',
-    num: '03',
-    tag: 'NOBLE METALLURGY',
-    title: 'Architectural Alloys',
-    metric: '6063-T6 & Brass',
-    description: 'CNC-milled structural aluminium and hand-turned solid brass built to microscopic mechanical tolerances.',
-    image: 'https://images.unsplash.com/photo-1540932239986-30128078f3c5?auto=format&fit=crop&w=1200&q=85',
-  },
-  {
-    id: 'p4',
-    num: '04',
-    tag: 'CERTIFIED ENDURANCE',
-    title: 'Submersible Rigor',
-    metric: 'IP68 & 50,000h',
-    description: 'Hermetically sealed for wet architectural environments, backed by LM-79 and LM-80 laboratory certification.',
-    image: 'https://images.unsplash.com/photo-1507652313519-d4e9174996dd?auto=format&fit=crop&w=1200&q=85',
-  },
-];
-
 import { WhyChooseUsConfig, DEFAULT_WHY_CHOOSE_US } from '@/lib/site-settings-types';
 
 interface WhyChooseUsSectionProps {
@@ -66,6 +17,12 @@ export const WhyChooseUsSection: React.FC<WhyChooseUsSectionProps> = ({ config }
   const pillarsList = data.pillars || DEFAULT_WHY_CHOOSE_US.pillars;
   const { getImage } = useSiteImages();
   const [hoveredPillar, setHoveredPillar] = useState<string | null>(null);
+  const strip = {
+    show: data.showStrip !== false,
+    text: data.stripText ?? DEFAULT_WHY_CHOOSE_US.stripText,
+    linkText: data.stripLinkText ?? DEFAULT_WHY_CHOOSE_US.stripLinkText,
+    href: data.stripLinkHref || DEFAULT_WHY_CHOOSE_US.stripLinkHref || '/contact',
+  };
 
   return (
     <section
@@ -186,6 +143,7 @@ export const WhyChooseUsSection: React.FC<WhyChooseUsSectionProps> = ({ config }
                   }}
                 >
                   <Image
+                    quality={90}
                     src={pillar.image || getImage(`why-choose-${index + 1}`, pillar.image).url}
                     alt={pillar.title}
                     fill
@@ -197,60 +155,14 @@ export const WhyChooseUsSection: React.FC<WhyChooseUsSectionProps> = ({ config }
                     className="group-hover:scale-105"
                   />
 
-                  {/* Top Badges */}
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '1rem',
-                      left: '1rem',
-                      right: '1rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      zIndex: 3,
-                    }}
-                  >
+                  {pillar.tag && (
                     <span
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: '0.625rem',
-                        fontWeight: 600,
-                        letterSpacing: '0.12em',
-                        textTransform: 'uppercase',
-                        padding: '0.3rem 0.6rem',
-                        borderRadius: '3px',
-                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                        color: '#1C1917',
-                        backdropFilter: 'blur(8px)',
-                        WebkitBackdropFilter: 'blur(8px)',
-                        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.08)',
-                        maxWidth: '70%',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
+                      className="soft-tag"
+                      style={{ position: 'absolute', top: '1rem', left: '1rem', maxWidth: 'calc(100% - 2rem)', zIndex: 3 }}
                     >
                       {pillar.tag}
                     </span>
-
-                    <span
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: '0.6875rem',
-                        fontWeight: 600,
-                        padding: '0.3rem 0.55rem',
-                        borderRadius: '3px',
-                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                        color: '#7C7467',
-                        backdropFilter: 'blur(8px)',
-                        WebkitBackdropFilter: 'blur(8px)',
-                        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.08)',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {pillar.num}
-                    </span>
-                  </div>
+                  )}
                 </div>
 
                 {/* Card Content */}
@@ -326,6 +238,7 @@ export const WhyChooseUsSection: React.FC<WhyChooseUsSectionProps> = ({ config }
         </div>
 
         {/* Minimalist Engineering Consultation Strip */}
+        {strip.show && (strip.text || strip.linkText) && (
         <div
           style={{
             marginTop: '3.5rem',
@@ -355,12 +268,13 @@ export const WhyChooseUsSection: React.FC<WhyChooseUsSectionProps> = ({ config }
                 color: '#57534E',
               }}
             >
-              Direct technical access to photometric engineers &amp; custom luminaire prototyping.
+              {strip.text}
             </span>
           </div>
 
+          {strip.linkText && (
           <Link
-            href="/contact?topic=Bespoke%20Specification"
+            href={strip.href}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -385,10 +299,12 @@ export const WhyChooseUsSection: React.FC<WhyChooseUsSectionProps> = ({ config }
               e.currentTarget.style.borderColor = '#1C1917';
             }}
           >
-            <span>Request Specification Package</span>
+            <span>{strip.linkText}</span>
             <ArrowUpRight size={14} />
           </Link>
+          )}
         </div>
+        )}
       </div>
     </section>
   );

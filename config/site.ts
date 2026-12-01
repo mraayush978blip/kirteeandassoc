@@ -17,7 +17,6 @@ export const siteConfig = {
   hours: 'Monday – Friday, 09:30 – 18:30 IST',
   social: {
     instagram: 'https://instagram.com/kirteeandassoc',
-    linkedin: 'https://linkedin.com/company/kirteeandassoc',
     youtube: 'https://youtube.com/@kirteeandassoc',
     twitter: 'https://x.com/kirteeandassoc',
   },
@@ -59,7 +58,6 @@ export const defaultFooter: FooterConfig = {
   email: 'inquiries@kirteeandassoc.com',
   socialLinks: [
     { platform: 'instagram', url: 'https://instagram.com/kirteeandassoc', label: 'Instagram' },
-    { platform: 'linkedin', url: 'https://linkedin.com/company/kirteeandassoc', label: 'LinkedIn' },
     { platform: 'youtube', url: 'https://youtube.com/@kirteeandassoc', label: 'YouTube' },
   ],
   quickLinks: [

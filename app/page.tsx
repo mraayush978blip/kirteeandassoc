@@ -12,6 +12,8 @@ import {
   DEFAULT_WHY_CHOOSE_US,
   DEFAULT_PROCESS,
   DEFAULT_PROJECT_CTA,
+  DEFAULT_BESPOKE_DESIGN,
+  BespokeDesignConfig,
   HeroSlideConfig,
   PhilosophyConfig,
   WhyChooseUsConfig,
@@ -23,12 +25,13 @@ import {
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const [heroSlides, philosophy, whyChooseUs, process, projectCta] = await Promise.all([
+  const [heroSlides, philosophy, whyChooseUs, process, projectCta, bespoke] = await Promise.all([
     getSetting<HeroSlideConfig[]>('hero_slides', DEFAULT_HERO_SLIDES),
     getSetting<PhilosophyConfig>('home_philosophy', DEFAULT_PHILOSOPHY),
     getSetting<WhyChooseUsConfig>('home_why_choose_us', DEFAULT_WHY_CHOOSE_US),
     getSetting<ProcessConfig>('home_process', DEFAULT_PROCESS),
     getSetting<ProjectCtaConfig>('home_project_cta', DEFAULT_PROJECT_CTA),
+    getSetting<BespokeDesignConfig>('home_bespoke', DEFAULT_BESPOKE_DESIGN),
   ]);
 
   return (
@@ -43,7 +46,7 @@ export default async function HomePage() {
       <WhyChooseUsSection config={whyChooseUs} />
 
       {/* 4. Bespoke by Design: from catalogue to creation */}
-      <BespokeInteractiveSection />
+      <BespokeInteractiveSection config={bespoke} />
 
       {/* 5. Flos Bespoke Process: Design Thinking, Prototyping, Realization, Installation */}
       <FlosBespokeProcessSection config={process} />

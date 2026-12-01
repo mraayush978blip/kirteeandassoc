@@ -215,41 +215,14 @@ export const ArtemideCategoryView: React.FC<ArtemideCategoryViewProps> = ({
                     }}
                   >
                     <span
-                      className="catalog-card-tag-name"
-                      style={{
-                        backgroundColor: 'rgba(255, 255, 255, 0.92)',
-                        backdropFilter: 'blur(8px)',
-                        padding: '0.4rem 0.875rem',
-                        borderRadius: '2px',
-                        fontFamily: 'var(--font-sans)',
-                        fontSize: '0.8125rem',
-                        fontWeight: 600,
-                        letterSpacing: '0.06em',
-                        color: '#111111',
-                        textTransform: 'uppercase',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.35rem',
-                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
-                      }}
+                      className="catalog-card-tag-name soft-tag"
                     >
                       {product.codeLabel || product.name}
                     </span>
 
                     {product.designer && (
                       <span
-                        className="catalog-card-tag-designer"
-                        style={{
-                          backgroundColor: 'rgba(0, 0, 0, 0.75)',
-                          backdropFilter: 'blur(8px)',
-                          padding: '0.4rem 0.875rem',
-                          borderRadius: '2px',
-                          fontFamily: 'var(--font-sans)',
-                          fontSize: '0.75rem',
-                          fontWeight: 500,
-                          color: '#ffffff',
-                          letterSpacing: '0.04em',
-                        }}
+                        className="catalog-card-tag-designer soft-tag"
                       >
                         {product.designer}
                       </span>
@@ -266,11 +239,11 @@ export const ArtemideCategoryView: React.FC<ArtemideCategoryViewProps> = ({
                       width: '36px',
                       height: '36px',
                       borderRadius: '50%',
-                      backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                      backgroundColor: 'rgba(12, 12, 12, 0.34)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: '#111111',
+                      color: '#ffffff',
                       opacity: 0.9,
                       transition: 'transform 0.25s ease',
                     }}

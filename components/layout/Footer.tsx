@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LinkedinIcon, InstagramIcon } from '@/components/ui/Icons';
+import { YoutubeIcon, InstagramIcon } from '@/components/ui/Icons';
 import { MapPin } from 'lucide-react';
 import { BrandConfig, DEFAULT_BRAND } from '@/lib/site-settings-types';
 import { BrandMark } from '@/components/layout/BrandMark';
@@ -22,8 +22,8 @@ export const Footer: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
     inquiryEmail: '',
     studioAddress: 'Kirtee & Associates Architectural Studio',
     companyName: 'Kirtee & Associates Architectural Studio',
-    linkedinUrl: 'https://linkedin.com/company/kirteeandassoc',
-    instagramUrl: 'https://instagram.com/kirteeandassoc',
+    youtubeUrl: '',
+    instagramUrl: '',
   });
 
   const isAdminRoute = /^\/(ad|admin)(\/|$)/.test(pathname || '');
@@ -67,8 +67,7 @@ export const Footer: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
             justifyContent: 'space-between',
             alignItems: 'flex-start',
             gap: 'clamp(2rem, 4vw, 3rem)',
-            paddingBottom: 'clamp(2.5rem, 5vw, 4.5rem)',
-            borderBottom: '1px solid #f0f0f2',
+            paddingBottom: '1rem',
           }}
         >
           {/* Brand Monogram */}
@@ -76,30 +75,27 @@ export const Footer: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
             <div style={{ marginBottom: '0.4rem' }}>
               <BrandMark brand={brand} variant="footer" light />
             </div>
-            <span
-              style={{
-                fontFamily: 'var(--font-sans)',
-                fontSize: '0.6875rem',
-                fontWeight: 500,
-                letterSpacing: '0.18em',
-                textTransform: 'uppercase',
-                color: '#6b7280',
-                display: 'block',
-                marginBottom: '1rem',
-              }}
-            >
-              Architectural Lighting &amp; Bespoke Luminaires
-            </span>
-            <p
-              style={{
-                fontSize: '0.875rem',
-                lineHeight: 1.6,
-                color: '#4b5563',
-                margin: 0,
-              }}
-            >
-              Precision engineered architectural lighting instruments, custom optical grazers, and bespoke luminaire design.
-            </p>
+            {brand.footerHeading && (
+              <span
+                style={{
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: '0.6875rem',
+                  fontWeight: 500,
+                  letterSpacing: '0.18em',
+                  textTransform: 'uppercase',
+                  color: '#6b7280',
+                  display: 'block',
+                  marginBottom: '1rem',
+                }}
+              >
+                {brand.footerHeading}
+              </span>
+            )}
+            {brand.footerText && (
+              <p style={{ fontSize: '0.875rem', lineHeight: 1.6, color: '#4b5563', margin: 0, whiteSpace: 'pre-line' }}>
+                {brand.footerText}
+              </p>
+            )}
           </div>
 
           {/* Links & Direct Contact */}
@@ -124,7 +120,10 @@ export const Footer: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
               >
                 NAVIGATION
               </span>
-              {mainNavigation(showProjects).map(({ label, href }) => (
+              {[
+                ...mainNavigation(showProjects),
+                ...LEGAL_PAGES.map((p) => ({ label: p.label, href: `/${p.slug}` })),
+              ].map(({ label, href }) => (
                 <Link
                   key={href}
                   href={href}
@@ -176,62 +175,21 @@ export const Footer: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
                 <span>{contact.studioAddress || contact.companyName || 'Kirtee & Associates Architectural Studio'}</span>
               </div>
 
-              {/* Social Icons */}
+              {/* Social Icons: only YouTube and Instagram, and only when a link is set */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.75rem' }}>
-                <a
-                  href={contact.linkedinUrl || 'https://linkedin.com/company/kirteeandassoc'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="LinkedIn"
-                  style={{ color: '#4b5563', transition: 'color 0.2s ease' }}
-                  onMouseEnter={(e) => (e.currentTarget.style.color = '#111827')}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = '#4b5563')}
-                >
-                  <LinkedinIcon size={16} />
-                </a>
-                <a
-                  href={contact.instagramUrl || 'https://instagram.com/kirteeandassoc'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Instagram"
-                  style={{ color: '#4b5563', transition: 'color 0.2s ease' }}
-                  onMouseEnter={(e) => (e.currentTarget.style.color = '#111827')}
-                  onMouseLeave={(e) => (e.currentTarget.style.color = '#4b5563')}
-                >
-                  <InstagramIcon size={16} />
-                </a>
+                {[
+                  { href: contact.youtubeUrl, label: 'YouTube', Icon: YoutubeIcon },
+                  { href: contact.instagramUrl, label: 'Instagram', Icon: InstagramIcon },
+                ]
+                  .filter((s) => s.href)
+                  .map(({ href, label, Icon }) => (
+                    <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} style={{ color: '#4b5563' }}>
+                      <Icon size={17} />
+                    </a>
+                  ))}
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Bottom Sub-bar */}
-        <div
-          style={{
-            paddingTop: '2rem',
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'flex-end',
-            alignItems: 'center',
-            gap: '1rem',
-            fontSize: '0.75rem',
-            color: '#9ca3af',
-          }}
-        >
-          <nav aria-label="Legal" style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem' }}>
-            {LEGAL_PAGES.map((p) => (
-              <Link
-                key={p.slug}
-                href={`/${p.slug}`}
-                style={{ color: '#6b7280', textDecoration: 'none', transition: 'color 0.2s ease' }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = '#111827')}
-                onMouseLeave={(e) => (e.currentTarget.style.color = '#6b7280')}
-              >
-                {p.label}
-              </Link>
-            ))}
-          </nav>
-
         </div>
       </div>
     </footer>

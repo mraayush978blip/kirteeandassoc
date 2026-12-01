@@ -17,7 +17,8 @@ interface ImageCropperModalProps {
   onCropComplete: (result: { blob: Blob; dataUrl: string; width: number; height: number; filename: string }) => void;
 }
 
-const MAX_OUTPUT_WIDTH = 2048;
+/** Wide enough for a full-screen photo on high-resolution laptops. */
+const MAX_OUTPUT_WIDTH = 2560;
 const MAX_ZOOM = 4;
 
 /**
@@ -86,6 +87,11 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
 
   const baseScale = nat ? Math.max(frame.w / nat.w, frame.h / nat.h) : 1;
   const scale = baseScale * zoom;
+
+  // Warn when the chosen part of the photo has too few pixels for this spot (it would look soft)
+  const usedWidth = nat ? Math.round(frame.w / scale) : 0;
+  const neededWidth = ratio >= 1.5 ? 1600 : ratio >= 1 ? 1200 : 800;
+  const tooSmall = Boolean(nat) && usedWidth < neededWidth;
 
   const clamp = useCallback(
     (o: { x: number; y: number }, z = zoom) => {
@@ -157,15 +163,18 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
 
-      const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.88));
+      const encode = (type: string, q: number) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, q));
+      let blob = await encode('image/webp', 0.95);
+      // Some older browsers cannot make WebP and silently return a huge PNG: send a JPEG instead
+      if (!blob || blob.type !== 'image/webp') blob = await encode('image/jpeg', 0.93);
       if (!blob) throw new Error('blob');
       const baseName = (imageFile?.name || 'photo').replace(/\.[^/.]+$/, '');
       onCropComplete({
         blob,
-        dataUrl: canvas.toDataURL('image/webp', 0.88),
+        dataUrl: '',
         width: outW,
         height: outH,
-        filename: `${baseName}.webp`,
+        filename: `${baseName}.${blob.type === 'image/jpeg' ? 'jpg' : 'webp'}`,
       });
       onClose();
     } catch {
@@ -275,6 +284,12 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
           <p style={{ margin: '0.6rem 0 0', textAlign: 'center', fontSize: '0.75rem', color: '#6b7280', display: 'flex', gap: '0.35rem', alignItems: 'center', justifyContent: 'center' }}>
             <Move size={13} /> Photo is saved in this exact shape, so the website shows it without stretching or zooming.
           </p>
+          {tooSmall && (
+            <p role="status" style={{ margin: '0.75rem 0 0', padding: '0.6rem 0.75rem', borderRadius: 6, backgroundColor: '#fffbeb', border: '1px solid #fcd34d', color: '#78350f', fontSize: '0.8125rem', textAlign: 'center' }}>
+              This part of the photo is only {usedWidth}px wide, so it may look blurry on the website. For a sharp result use a photo at least {neededWidth}px wide
+              {zoom > 1 ? ', or zoom out.' : '.'}
+            </p>
+          )}
           {error && (
             <p role="alert" style={{ margin: '0.75rem 0 0', color: '#b91c1c', fontSize: '0.8125rem', textAlign: 'center' }}>
               {error}

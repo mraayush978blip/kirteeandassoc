@@ -6,55 +6,6 @@ import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import { useSiteImages } from '@/lib/useSiteImages';
 
-interface BespokeStep {
-  slotId: string;
-  number: string;
-  title: string;
-  description: string;
-  image: string;
-  imageAlt: string;
-}
-
-// Using curated architectural photography matching Kirtee & Associates homepage aesthetic
-const bespokeSteps: BespokeStep[] = [
-  {
-    slotId: 'process-step-1',
-    number: '.01',
-    title: 'Design Thinking',
-    description:
-      'From concept or sketch, all the way to the final installation, the process is collaborative to ensure your vision is fully realized.',
-    image: '/images/bespoke/01-design-thinking.jpg',
-    imageAlt: 'Architectural lighting design concept',
-  },
-  {
-    slotId: 'process-step-2',
-    number: '.02',
-    title: 'Prototyping',
-    description:
-      'Merging technology and emotion, we integrate light into architecture and nature, bringing a sophisticated poetic sensibility to our designs and creations.',
-    image: '/images/bespoke/02-prototyping.jpg',
-    imageAlt: 'Precision linear optical prototype',
-  },
-  {
-    slotId: 'process-step-3',
-    number: '.03',
-    title: 'Realization',
-    description:
-      'Form, function, and performance drive each and every Flos creation, aided by the most advanced technologies and processes.',
-    image: '/images/bespoke/03-realization.jpg',
-    imageAlt: 'Master artisanal luminaire realization',
-  },
-  {
-    slotId: 'process-step-4',
-    number: '.04',
-    title: 'Installation',
-    description:
-      'As a full-service business, Flos believes in providing support and specialized assistance from inception to installation.',
-    image: '/images/bespoke/04-installation.jpg',
-    imageAlt: 'Monolithic gallery architectural lighting installation',
-  },
-];
-
 import { ProcessConfig, DEFAULT_PROCESS } from '@/lib/site-settings-types';
 
 interface FlosBespokeProcessSectionProps {
@@ -92,14 +43,12 @@ export const FlosBespokeProcessSection: React.FC<FlosBespokeProcessSectionProps>
               };
               return (
                 <div
-                  key={step.number}
+                  key={idx}
                   style={{
                     position: 'absolute',
                     inset: 0,
                     opacity: isActive ? 1 : 0,
-                    transform: isActive ? 'scale(1)' : 'scale(1.03)',
-                    transition:
-                      'opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
+                    transition: 'opacity 0.6s ease',
                     pointerEvents: 'none',
                   }}
                 >
@@ -107,7 +56,7 @@ export const FlosBespokeProcessSection: React.FC<FlosBespokeProcessSectionProps>
                     src={resolved.url}
                     alt={resolved.alt}
                     fill
-                    priority={idx === 0}
+                    quality={90}
                     sizes="(max-width: 1024px) 100vw, 65vw"
                     style={{
                       objectFit: 'cover',
@@ -162,13 +111,11 @@ export const FlosBespokeProcessSection: React.FC<FlosBespokeProcessSectionProps>
                 };
                 return (
                   <div
-                    key={step.number}
+                    key={idx}
                     role="tab"
                     aria-selected={isActive}
                     tabIndex={0}
                     onClick={() => setActiveStep(idx)}
-                    onMouseEnter={() => setActiveStep(idx)}
-                    onFocus={() => setActiveStep(idx)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
@@ -182,23 +129,6 @@ export const FlosBespokeProcessSection: React.FC<FlosBespokeProcessSectionProps>
                     }}
                     className="bespoke-step-item"
                   >
-                    {/* Step number (.01, .02, ...) */}
-                    <span
-                      style={{
-                        fontFamily: 'var(--font-sans)',
-                        fontSize: '0.8125rem',
-                        fontWeight: 500,
-                        letterSpacing: '0.04em',
-                        color: isActive ? '#2d333e' : '#a8a8a8',
-                        display: 'block',
-                        marginBottom: '0.25rem',
-                        transition: 'color 0.3s ease',
-                      }}
-                      className="bespoke-num"
-                    >
-                      {step.number}
-                    </span>
-
                     {/* Step Title (Design Thinking, Prototyping, ...) */}
                     <h3
                       style={{
@@ -272,36 +202,15 @@ export const FlosBespokeProcessSection: React.FC<FlosBespokeProcessSectionProps>
               })}
             </div>
 
-            {/* Optional CTA to start consultation */}
-            <div style={{ marginTop: 'clamp(2.5rem, 4vw, 3.5rem)' }}>
-              <Link
-                href="/contact?topic=Bespoke%20Consultation"
-                style={{
-                  fontFamily: 'var(--font-sans)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  backgroundColor: '#374151',
-                  color: '#ffffff',
-                  padding: '0.875rem 2rem',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  letterSpacing: '0.14em',
-                  textTransform: 'uppercase',
-                  textDecoration: 'none',
-                  transition: 'background-color 0.2s ease, transform 0.2s ease',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = '#4b5563';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = '#374151';
-                }}
-              >
-                <span>START A BESPOKE PROJECT</span>
-                <ArrowRight size={15} />
-              </Link>
-            </div>
+            {/* Optional button (switched on in the admin) */}
+            {data.showButton && data.buttonText && (
+              <div style={{ marginTop: 'clamp(2.5rem, 4vw, 3.5rem)' }}>
+                <Link href={data.buttonHref || '/contact'} className="outline-cta">
+                  <span>{data.buttonText}</span>
+                  <ArrowRight size={15} />
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       </div>

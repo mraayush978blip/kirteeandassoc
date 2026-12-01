@@ -15,6 +15,7 @@ export const ALLOWED_SETTING_KEYS = [
   'home_why_choose_us',
   'home_process',
   'home_project_cta',
+  'home_bespoke',
   'site_typography',
   'site_brand',
   'page_warranty',
@@ -26,7 +27,7 @@ export function isAllowedSettingKey(key: unknown): key is (typeof ALLOWED_SETTIN
 }
 
 /** These live ONLY in the database: never read from or written to local files. */
-const DB_ONLY_KEYS: readonly string[] = ['site_projects', 'project_settings', 'page_warranty', 'page_terms'];
+const DB_ONLY_KEYS: readonly string[] = ['site_projects', 'project_settings', 'page_warranty', 'page_terms', 'home_bespoke'];
 
 const LOCAL_STORAGE_DIR = path.join(process.cwd(), 'data');
 

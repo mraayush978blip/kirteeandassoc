@@ -72,15 +72,32 @@ import {
   DEFAULT_WHY_CHOOSE_US,
   DEFAULT_PROCESS,
   DEFAULT_PROJECT_CTA,
+  DEFAULT_BESPOKE_DESIGN,
+  BespokeDesignConfig,
 } from '@/lib/site-settings-types';
 import { ProductGridBuilder, GridPhotoItem } from '@/components/admin/ProductGridBuilder';
 import { ImageCropperModal } from '@/components/admin/ImageCropperModal';
 import { ImageField } from '@/components/admin/ImageField';
+import { BrochureField } from '@/components/admin/BrochureField';
+import { uploadImage } from '@/lib/upload-image';
 import { projectPhotoRatio } from '@/lib/project-layout';
 import { AdminTypographyManager } from '@/components/admin/AdminTypographyManager';
 
 
+/** Labelled text box used by the home-page section forms. */
+function AdminText({ label, value, onChange, rows }: { label: string; value: string; onChange: (v: string) => void; rows?: number }) {
+  const style: React.CSSProperties = { width: '100%', padding: '0.5rem 0.7rem', borderRadius: 4, border: '1px solid #d1d5db', fontSize: '0.875rem', fontFamily: 'var(--font-sans)' };
+  return (
+    <label style={{ display: 'block' }}>
+      <span style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#4b5563', marginBottom: '0.25rem' }}>{label}</span>
+      {rows ? <textarea rows={rows} value={value} onChange={(e) => onChange(e.target.value)} style={style} /> : <input type="text" value={value} onChange={(e) => onChange(e.target.value)} style={style} />}
+    </label>
+  );
+}
+
 function AdminDashboardContent() {
+  /** Photos cropped in the shared cropper that are still on their way to storage */
+  const pendingUploads = useRef(0);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -151,7 +168,8 @@ function AdminDashboardContent() {
   });
 
   // Dynamic Homepage Sections State
-  const [homeSubTab, setHomeSubTab] = useState<'hero' | 'philosophy' | 'why_choose_us' | 'process' | 'cta'>('hero');
+  const [homeSubTab, setHomeSubTab] = useState<'hero' | 'philosophy' | 'why_choose_us' | 'bespoke' | 'process' | 'cta'>('hero');
+  const [bespokeConfig, setBespokeConfig] = useState<BespokeDesignConfig>(DEFAULT_BESPOKE_DESIGN);
   const [philosophyConfig, setPhilosophyConfig] = useState<PhilosophyConfig>(DEFAULT_PHILOSOPHY);
   const [whyChooseUsConfig, setWhyChooseUsConfig] = useState<WhyChooseUsConfig>(DEFAULT_WHY_CHOOSE_US);
   const [processConfig, setProcessConfig] = useState<ProcessConfig>(DEFAULT_PROCESS);
@@ -167,7 +185,6 @@ function AdminDashboardContent() {
   const [editingProduct, setEditingProduct] = useState<Partial<Product> | null>(null);
   const [isSavingProduct, setIsSavingProduct] = useState(false);
   const [isGridBuilderOpen, setIsGridBuilderOpen] = useState(false);
-  const [newCarouselUrl, setNewCarouselUrl] = useState('');
   const carouselFileInputRef = useRef<HTMLInputElement>(null);
 
   // 4. Projects State
@@ -390,6 +407,7 @@ function AdminDashboardContent() {
         if (data.data.whyChooseUs) setWhyChooseUsConfig(data.data.whyChooseUs);
         if (data.data.process) setProcessConfig(data.data.process);
         if (data.data.projectCta) setProjectCtaConfig(data.data.projectCta);
+        if (data.data.bespoke) setBespokeConfig({ ...DEFAULT_BESPOKE_DESIGN, ...data.data.bespoke });
       }
     } catch {
       // Fallback to defaults
@@ -684,20 +702,8 @@ function AdminDashboardContent() {
         fullDescription: '',
         editorialStory: '',
         designer: '',
-        heroImage: {
-          id: `hero-${Date.now()}`,
-          url: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=1600&q=80',
-          alt: 'Luminaire hero view',
-          isPrimary: true,
-        },
-        heroCarouselImages: [
-          {
-            id: `hero-${Date.now()}`,
-            url: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=1600&q=80',
-            alt: 'Luminaire hero view',
-            isPrimary: true,
-          },
-        ],
+        heroImage: { id: `hero-${Date.now()}`, url: '', alt: '', isPrimary: true },
+        heroCarouselImages: [],
         specifications: [
           { id: 's1', label: 'Luminous Flux', value: '2,884', unit: 'lm', group: 'Optical' },
           { id: 's2', label: 'Color Temperature', value: '3000K Warm White', unit: '', group: 'Optical' },
@@ -708,22 +714,16 @@ function AdminDashboardContent() {
         downloads: [
           {
             id: 'dl-1',
-            title: 'Technical Datasheet & Photometrics (Google Drive)',
+            title: 'Brochure',
             fileUrl: '',
             fileType: 'PDF',
           },
         ],
-        socialLinks: {
-          facebook: '',
-          twitter: '',
-          linkedin: '',
-          instagram: '',
-        },
+        socialLinks: { youtube: '', instagram: '' },
         isFeatured: true,
         order: products.length + 1,
       });
     }
-    setNewCarouselUrl('');
     setIsProductModalOpen(true);
     if (updateUrl) {
       go('/ad/products/new');
@@ -741,7 +741,6 @@ function AdminDashboardContent() {
       isPrimary: activeHeroUrl ? img.url === activeHeroUrl : idx === 0,
     }));
 
-    setNewCarouselUrl('');
     setEditingProduct({
       ...p,
       heroCarouselImages: syncedImages,
@@ -799,6 +798,14 @@ function AdminDashboardContent() {
   const saveProductSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct || !editingProduct.name) return;
+    if (!editingProduct.heroCarouselImages?.length) {
+      showToast('Please upload at least one photo for the top slider before saving.', 'error');
+      return;
+    }
+    if (pendingUploads.current > 0) {
+      showToast('A photo is still uploading. Please wait a few seconds, then save.', 'error');
+      return;
+    }
     setIsSavingProduct(true);
 
     try {
@@ -888,29 +895,22 @@ function AdminDashboardContent() {
   };
 
   const addCarouselImage = (url: string, altText?: string) => {
-    if (!editingProduct) return;
-    const current = editingProduct.heroCarouselImages ? [...editingProduct.heroCarouselImages] : [];
-    
-    // Filter out generic unsplash placeholders when adding custom photos
-    const cleaned = current.filter(
-      (img) => !img.url.includes('images.unsplash.com/photo-1513506003901-1e6a229e2d15')
-    );
-
-    const newImg: ProductImage = {
-      id: `cimg-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      url,
-      alt: altText || `${editingProduct.name || 'Luminaire'} showcase view`,
-      isPrimary: true, // Always designate newly uploaded/added photo as primary!
-    };
-
-    // Un-primary previous images and put new image in the hero spot
-    const unpinned = cleaned.map((img) => ({ ...img, isPrimary: false }));
-    const updated = [newImg, ...unpinned];
-
-    setEditingProduct({
-      ...editingProduct,
-      heroImage: newImg, // Immediately updates the catalog listing card photo!
-      heroCarouselImages: updated,
+    const id = `cimg-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    // Built from the latest form state: the upload finishes a few seconds after the photo was chosen
+    setEditingProduct((prev) => {
+      if (!prev) return prev;
+      const current = (prev.heroCarouselImages || []).filter((img) => img.url);
+      const newImg: ProductImage = {
+        id,
+        url,
+        alt: altText || `${prev.name || 'Luminaire'} showcase view`,
+        isPrimary: true, // Always designate newly uploaded/added photo as primary!
+      };
+      return {
+        ...prev,
+        heroImage: newImg, // Immediately updates the catalog listing card photo!
+        heroCarouselImages: [newImg, ...current.map((img) => ({ ...img, isPrimary: false }))],
+      };
     });
     showToast('Showcase image added & set as primary catalog card image!');
   };
@@ -964,6 +964,8 @@ function AdminDashboardContent() {
       if (images.length > 0) {
         images[0].isPrimary = true;
         newHero = images[0];
+      } else if (newHero) {
+        newHero = { ...newHero, url: '' };
       }
     }
     setEditingProduct({
@@ -1276,8 +1278,9 @@ function AdminDashboardContent() {
                 { id: 'hero', label: '1. Hero Banners' },
                 { id: 'philosophy', label: '2. Philosophy & Narrative' },
                 { id: 'why_choose_us', label: '3. Why Choose Us' },
-                { id: 'process', label: '4. Bespoke Process' },
-                { id: 'cta', label: '5. Project CTA' },
+                { id: 'bespoke', label: '4. Bespoke by Design' },
+                { id: 'process', label: '5. Bespoke Process' },
+                { id: 'cta', label: '6. Project CTA' },
               ].map((sub) => (
                 <button
                   key={sub.id}
@@ -1323,7 +1326,7 @@ function AdminDashboardContent() {
                     subtitle: 'Engineered for exceptional spatial dialogue.',
                     ctaText: 'EXPLORE LUMINAIRES',
                     ctaHref: '/products',
-                    imageUrl: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=2000&q=85',
+                    imageUrl: '',
                     imageAlt: 'Hero slide',
                     order: heroSlides.length + 1,
                   });
@@ -1685,19 +1688,6 @@ function AdminDashboardContent() {
                   {philosophyConfig.pillars.map((pillar, pIdx) => (
                     <div key={pIdx} style={{ backgroundColor: '#f9fafb', padding: '1rem', borderRadius: '6px', border: '1px solid #e5e7eb' }}>
                       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                        <div style={{ width: '60px' }}>
-                          <label style={{ fontSize: '0.6875rem', color: '#6b7280' }}>Number</label>
-                          <input
-                            type="text"
-                            value={pillar.num}
-                            onChange={(e) => {
-                              const updated = [...philosophyConfig.pillars];
-                              updated[pIdx].num = e.target.value;
-                              setPhilosophyConfig({ ...philosophyConfig, pillars: updated });
-                            }}
-                            style={{ width: '100%', padding: '0.4rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
-                          />
-                        </div>
                         <div style={{ flex: 1 }}>
                           <label style={{ fontSize: '0.6875rem', color: '#6b7280' }}>Title</label>
                           <input
@@ -1738,7 +1728,7 @@ function AdminDashboardContent() {
                   <div>
                     <h2 style={{ fontSize: '1.125rem', fontWeight: 600, color: '#111827', margin: 0 }}>Section 3: Why Choose Us (Value Pillars)</h2>
                     <p style={{ fontSize: '0.8125rem', color: '#6b7280', margin: '0.25rem 0 0 0' }}>
-                      Edit the header, narrative, metrics, and background photography of each value proposition.
+                      Edit the heading, the four cards (upload a photo for each) and the line under the cards.
                     </p>
                   </div>
                   <button
@@ -1843,33 +1833,99 @@ function AdminDashboardContent() {
                         />
                       </div>
 
-                      <div>
-                        <label style={{ fontSize: '0.6875rem', color: '#6b7280' }}>Image URL</label>
-                        <input
-                          type="text"
-                          value={pillar.image}
-                          onChange={(e) => {
-                            const updated = [...whyChooseUsConfig.pillars];
-                            updated[pIdx].image = e.target.value;
-                            setWhyChooseUsConfig({ ...whyChooseUsConfig, pillars: updated });
-                          }}
-                          style={{ width: '100%', padding: '0.4rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
-                        />
-                      </div>
+                      <ImageField
+                        label="Card photo"
+                        value={pillar.image}
+                        onChange={(url) =>
+                          setWhyChooseUsConfig((prev) => ({ ...prev, pillars: prev.pillars.map((p, i) => (i === pIdx ? { ...p, image: url } : p)) }))
+                        }
+                        ratio="16:10"
+                      />
                     </div>
                   ))}
+                </div>
+
+                <fieldset style={{ border: '1px solid #e5e7eb', borderRadius: 6, padding: '1rem', marginTop: '1.25rem', display: 'grid', gap: '0.75rem' }}>
+                  <legend style={{ fontSize: '0.875rem', fontWeight: 600, padding: '0 0.35rem' }}>Line under the cards</legend>
+                  <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', fontSize: '0.875rem' }}>
+                    <input type="checkbox" checked={whyChooseUsConfig.showStrip !== false} onChange={(e) => setWhyChooseUsConfig({ ...whyChooseUsConfig, showStrip: e.target.checked })} />
+                    Show this line on the website
+                  </label>
+                  <AdminText label="Text" value={whyChooseUsConfig.stripText ?? DEFAULT_WHY_CHOOSE_US.stripText ?? ''} onChange={(v) => setWhyChooseUsConfig({ ...whyChooseUsConfig, stripText: v })} />
+                  <AdminText label="Link words (empty = no link)" value={whyChooseUsConfig.stripLinkText ?? DEFAULT_WHY_CHOOSE_US.stripLinkText ?? ''} onChange={(v) => setWhyChooseUsConfig({ ...whyChooseUsConfig, stripLinkText: v })} />
+                  <AdminText label="Link goes to" value={whyChooseUsConfig.stripLinkHref ?? DEFAULT_WHY_CHOOSE_US.stripLinkHref ?? ''} onChange={(v) => setWhyChooseUsConfig({ ...whyChooseUsConfig, stripLinkHref: v })} />
+                </fieldset>
+              </div>
+            )}
+
+            {/* SUB-TAB 4: BESPOKE BY DESIGN */}
+            {homeSubTab === 'bespoke' && (
+              <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e5e7eb', padding: '1.5rem', display: 'grid', gap: '1.25rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+                  <div>
+                    <h2 style={{ fontSize: '1.125rem', fontWeight: 600, color: '#111827', margin: 0 }}>Bespoke by Design (&quot;From Catalogue to Creation&quot;)</h2>
+                    <p style={{ fontSize: '0.8125rem', color: '#6b7280', margin: '0.25rem 0 0 0' }}>Heading, four steps, button, photo and the four labels around it.</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isSavingSection}
+                    onClick={() => saveHomeSection('home_bespoke', bespokeConfig, 'Bespoke by Design')}
+                    style={{ backgroundColor: '#111827', color: '#ffffff', padding: '0.6rem 1.25rem', borderRadius: '4px', border: 'none', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    {isSavingSection ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+                <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', fontSize: '0.875rem' }}>
+                  <input type="checkbox" checked={bespokeConfig.show} onChange={(e) => setBespokeConfig({ ...bespokeConfig, show: e.target.checked })} />
+                  Show this section on the home page
+                </label>
+                <AdminText label="Small heading" value={bespokeConfig.eyebrow} onChange={(v) => setBespokeConfig({ ...bespokeConfig, eyebrow: v })} />
+                <AdminText label="Main heading" value={bespokeConfig.headline} onChange={(v) => setBespokeConfig({ ...bespokeConfig, headline: v })} />
+                <AdminText label="Paragraph" rows={3} value={bespokeConfig.description} onChange={(v) => setBespokeConfig({ ...bespokeConfig, description: v })} />
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
+                  {bespokeConfig.steps.map((step, i) => {
+                    const set = (patch: Partial<typeof step>) => setBespokeConfig({ ...bespokeConfig, steps: bespokeConfig.steps.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+                    return (
+                      <div key={i} style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: 6, padding: '0.75rem', display: 'grid', gap: '0.5rem' }}>
+                        <AdminText label={`Step ${i + 1} title`} value={step.title} onChange={(v) => set({ title: v })} />
+                        <AdminText label="Short line" value={step.description} onChange={(v) => set({ description: v })} />
+                      </div>
+                    );
+                  })}
+                </div>
+                <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', fontSize: '0.875rem' }}>
+                  <input type="checkbox" checked={bespokeConfig.showButton} onChange={(e) => setBespokeConfig({ ...bespokeConfig, showButton: e.target.checked })} />
+                  Show the button
+                </label>
+                {bespokeConfig.showButton && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
+                    <AdminText label="Button words" value={bespokeConfig.buttonText} onChange={(v) => setBespokeConfig({ ...bespokeConfig, buttonText: v })} />
+                    <AdminText label="Button goes to" value={bespokeConfig.buttonHref} onChange={(v) => setBespokeConfig({ ...bespokeConfig, buttonHref: v })} />
+                  </div>
+                )}
+                <ImageField label="Photo" value={bespokeConfig.imageUrl} onChange={(url) => setBespokeConfig((prev) => ({ ...prev, imageUrl: url }))} ratio="16:21" />
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
+                  {bespokeConfig.labels.map((item, i) => {
+                    const set = (patch: Partial<typeof item>) => setBespokeConfig({ ...bespokeConfig, labels: bespokeConfig.labels.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+                    return (
+                      <div key={i} style={{ background: '#f9fafb', border: '1px solid #e5e7eb', borderRadius: 6, padding: '0.75rem', display: 'grid', gap: '0.5rem' }}>
+                        <AdminText label={`Photo label ${i + 1}`} value={item.label} onChange={(v) => set({ label: v })} />
+                        <AdminText label="Value" value={item.value} onChange={(v) => set({ value: v })} />
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
 
-            {/* SUB-TAB 4: BESPOKE PROCESS */}
+            {/* SUB-TAB 5: BESPOKE PROCESS */}
             {homeSubTab === 'process' && (
               <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e5e7eb', padding: '1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
                   <div>
-                    <h2 style={{ fontSize: '1.125rem', fontWeight: 600, color: '#111827', margin: 0 }}>Section 4: Bespoke Process Steps</h2>
+                    <h2 style={{ fontSize: '1.125rem', fontWeight: 600, color: '#111827', margin: 0 }}>Section 5: Bespoke Process Steps</h2>
                     <p style={{ fontSize: '0.8125rem', color: '#6b7280', margin: '0.25rem 0 0 0' }}>
-                      Edit the 4 engineering and commissioning stages shown on the interactive accordion.
+                      Visitors click a stage to see its photo and text.
                     </p>
                   </div>
                   <button
@@ -1892,35 +1948,13 @@ function AdminDashboardContent() {
                       style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.875rem' }}
                     />
                   </div>
-                  <div>
-                    <label style={{ fontSize: '0.6875rem', fontWeight: 600, color: '#6b7280', textTransform: 'uppercase' }}>Main Headline</label>
-                    <input
-                      type="text"
-                      value={processConfig.headline}
-                      onChange={(e) => setProcessConfig({ ...processConfig, headline: e.target.value })}
-                      style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.875rem' }}
-                    />
-                  </div>
                 </div>
 
                 <h3 style={{ fontSize: '0.9375rem', fontWeight: 600, color: '#111827', marginBottom: '1rem' }}>The 4 Process Stages</h3>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
                   {processConfig.steps.map((step, sIdx) => (
                     <div key={sIdx} style={{ backgroundColor: '#f9fafb', padding: '1rem', borderRadius: '6px', border: '1px solid #e5e7eb' }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                        <div>
-                          <label style={{ fontSize: '0.6875rem', color: '#6b7280' }}>Number</label>
-                          <input
-                            type="text"
-                            value={step.number}
-                            onChange={(e) => {
-                              const updated = [...processConfig.steps];
-                              updated[sIdx].number = e.target.value;
-                              setProcessConfig({ ...processConfig, steps: updated });
-                            }}
-                            style={{ width: '100%', padding: '0.4rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
-                          />
-                        </div>
+                      <div style={{ marginBottom: '0.5rem' }}>
                         <div>
                           <label style={{ fontSize: '0.6875rem', color: '#6b7280' }}>Title</label>
                           <input
@@ -1950,31 +1984,42 @@ function AdminDashboardContent() {
                         />
                       </div>
 
-                      <div>
-                        <label style={{ fontSize: '0.6875rem', color: '#6b7280' }}>Image URL / Path</label>
-                        <input
-                          type="text"
-                          value={step.image}
-                          onChange={(e) => {
-                            const updated = [...processConfig.steps];
-                            updated[sIdx].image = e.target.value;
-                            setProcessConfig({ ...processConfig, steps: updated });
-                          }}
-                          style={{ width: '100%', padding: '0.4rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
-                        />
-                      </div>
+                      <ImageField
+                        label="Stage photo"
+                        value={step.image}
+                        onChange={(url) => setProcessConfig((prev) => ({ ...prev, steps: prev.steps.map((x, i) => (i === sIdx ? { ...x, image: url } : x)) }))}
+                        ratio="4:3"
+                      />
                     </div>
                   ))}
                 </div>
+
+                <fieldset style={{ border: '1px solid #e5e7eb', borderRadius: 6, padding: '1rem', marginTop: '1.25rem', display: 'grid', gap: '0.75rem' }}>
+                  <legend style={{ fontSize: '0.875rem', fontWeight: 600, padding: '0 0.35rem' }}>Button under the stages</legend>
+                  <label style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', fontSize: '0.875rem' }}>
+                    <input
+                      type="checkbox"
+                      checked={processConfig.showButton === true}
+                      onChange={(e) => setProcessConfig({ ...processConfig, showButton: e.target.checked, buttonText: processConfig.buttonText || 'Start a bespoke project', buttonHref: processConfig.buttonHref || '/contact?topic=Bespoke%20Consultation' })}
+                    />
+                    Show a button here
+                  </label>
+                  {processConfig.showButton && (
+                    <>
+                      <AdminText label="Button words" value={processConfig.buttonText || ''} onChange={(v) => setProcessConfig({ ...processConfig, buttonText: v })} />
+                      <AdminText label="Button goes to" value={processConfig.buttonHref || ''} onChange={(v) => setProcessConfig({ ...processConfig, buttonHref: v })} />
+                    </>
+                  )}
+                </fieldset>
               </div>
             )}
 
-            {/* SUB-TAB 5: PROJECT CONSULTATION CTA */}
+            {/* SUB-TAB 6: PROJECT CONSULTATION CTA */}
             {homeSubTab === 'cta' && (
               <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e5e7eb', padding: '1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
                   <div>
-                    <h2 style={{ fontSize: '1.125rem', fontWeight: 600, color: '#111827', margin: 0 }}>Section 5: &quot;Have a Project in Mind?&quot; CTA</h2>
+                    <h2 style={{ fontSize: '1.125rem', fontWeight: 600, color: '#111827', margin: 0 }}>Section 6: &quot;Have a Project in Mind?&quot; CTA</h2>
                     <p style={{ fontSize: '0.8125rem', color: '#6b7280', margin: '0.25rem 0 0 0' }}>
                       Edit the headline, call to action, buttons, and featured right-edge image.
                     </p>
@@ -2273,7 +2318,7 @@ function AdminDashboardContent() {
                       </div>
                     )}
                     <div style={{ width: '64px', height: '64px', position: 'relative', borderRadius: '4px', overflow: 'hidden', backgroundColor: '#111827', flexShrink: 0 }}>
-                      <Image src={p.heroImage?.url || ''} alt={p.name} fill style={{ objectFit: 'cover' }} sizes="120px" />
+                      <Image src={p.heroImage?.url || '/images/no-photo.svg'} alt={p.name} fill style={{ objectFit: 'cover' }} sizes="120px" />
                     </div>
 
                     <div>
@@ -2297,6 +2342,11 @@ function AdminDashboardContent() {
                         </span>
                       </div>
                       <h4 style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 600, color: '#111827' }}>{p.name}</h4>
+                      {!p.gallery?.length && (
+                        <span style={{ fontSize: '0.6875rem', fontWeight: 600, color: '#92400e', backgroundColor: '#fef3c7', borderRadius: 4, padding: '0.1rem 0.45rem' }}>
+                          No gallery photos
+                        </span>
+                      )}
                       <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>
                         Slug: <code style={{ backgroundColor: '#f3f4f6', padding: '0.1rem 0.3rem', borderRadius: '2px' }}>/products/{p.slug}</code>
                       </span>
@@ -2530,7 +2580,7 @@ function AdminDashboardContent() {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem' }}>
                         <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.6875rem', fontWeight: 600, color: '#6b7280' }}>
-                          {proj.num} &bull; {proj.category} ({proj.year})
+                          {[proj.category, proj.year].filter(Boolean).join(' · ')}
                         </span>
                       </div>
                       <h4 style={{ margin: 0, fontSize: '0.9375rem', fontWeight: 600, color: '#111827' }}>{proj.title}</h4>
@@ -2816,20 +2866,20 @@ function AdminDashboardContent() {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: '#374151', marginBottom: '0.4rem' }}>
-                      LinkedIn Profile / Company URL
+                      YouTube channel link (empty = no icon)
                     </label>
                     <input
                       type="url"
-                      placeholder="https://linkedin.com/company/kirteeandassoc"
-                      value={contactConfig.linkedinUrl || ''}
-                      onChange={(e) => setContactConfig({ ...contactConfig, linkedinUrl: e.target.value })}
+                      placeholder="https://youtube.com/@yourchannel"
+                      value={contactConfig.youtubeUrl || ''}
+                      onChange={(e) => setContactConfig({ ...contactConfig, youtubeUrl: e.target.value })}
                       style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.875rem' }}
                     />
                   </div>
 
                   <div>
                     <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: '#374151', marginBottom: '0.4rem' }}>
-                      Instagram Profile URL
+                      Instagram link (empty = no icon)
                     </label>
                     <input
                       type="url"
@@ -3059,7 +3109,7 @@ function AdminDashboardContent() {
                     Unused / Orphan Images Scanner
                   </h3>
                   <p style={{ margin: 0, fontSize: '0.8125rem', color: '#6b7280' }}>
-                    Scans storage for uploaded images not currently linked to any product, hero slide, project, or setting.
+                    Lists uploaded images that no saved product or page uses. Photos uploaded in the last 24 hours are never listed, in case their form is not saved yet.
                   </p>
                 </div>
 
@@ -3339,6 +3389,20 @@ function AdminDashboardContent() {
                 />
               </div>
 
+              <div>
+                <label htmlFor="product-designer" style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#374151', marginBottom: '0.35rem' }}>
+                  Designer name (shows as &quot;Design by …&quot; under the product name)
+                </label>
+                <input
+                  id="product-designer"
+                  type="text"
+                  placeholder="Leave empty to hide this line"
+                  value={editingProduct.designer || ''}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, designer: e.target.value })}
+                  style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
+                />
+              </div>
+
               {/* Top Sub-Page Carousel Showcase Images & Product Page Pinning */}
               <div
                 style={{
@@ -3396,58 +3460,6 @@ function AdminDashboardContent() {
                   </div>
                 </div>
 
-                {/* Add Image by URL Bar */}
-                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                  <input
-                    type="url"
-                    placeholder="Or paste direct image URL (Unsplash, Supabase, CDN)..."
-                    value={newCarouselUrl}
-                    onChange={(e) => setNewCarouselUrl(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        if (newCarouselUrl.trim()) {
-                          addCarouselImage(newCarouselUrl.trim());
-                          setNewCarouselUrl('');
-                        }
-                      }
-                    }}
-                    style={{
-                      flex: 1,
-                      padding: '0.5rem 0.75rem',
-                      borderRadius: '4px',
-                      border: '1px solid #cbd5e1',
-                      fontSize: '0.8125rem',
-                      backgroundColor: '#ffffff',
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (newCarouselUrl.trim()) {
-                        addCarouselImage(newCarouselUrl.trim());
-                        setNewCarouselUrl('');
-                      }
-                    }}
-                    disabled={!newCarouselUrl.trim()}
-                    style={{
-                      padding: '0.5rem 0.85rem',
-                      borderRadius: '4px',
-                      border: '1px solid #cbd5e1',
-                      backgroundColor: newCarouselUrl.trim() ? '#0f172a' : '#e2e8f0',
-                      color: newCarouselUrl.trim() ? '#ffffff' : '#94a3b8',
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      cursor: newCarouselUrl.trim() ? 'pointer' : 'not-allowed',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.35rem',
-                    }}
-                  >
-                    <Plus size={14} /> Add Image URL
-                  </button>
-                </div>
-
                 {/* Carousel Image Cards List */}
                 {(!editingProduct.heroCarouselImages || editingProduct.heroCarouselImages.length === 0) ? (
                   <div
@@ -3463,7 +3475,7 @@ function AdminDashboardContent() {
                       No slider showcase images configured yet.
                     </p>
                     <p style={{ margin: 0, fontSize: '0.75rem', color: '#94a3b8' }}>
-                      Click &quot;Upload &amp; Crop (WebP)&quot; or paste an image URL above to add the first image.
+                      Click &quot;Upload &amp; crop to 16:9&quot; above to add the first photo.
                     </p>
                   </div>
                 ) : (
@@ -3707,89 +3719,77 @@ function AdminDashboardContent() {
                 )}
               </div>
 
-              {/* Documentation & Google Drive Format Link */}
-              <div>
-                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#374151', marginBottom: '0.35rem' }}>
-                  Technical Documentation (Google Drive Link Format)
-                </label>
-                <input
-                  type="url"
-                  placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
-                  value={editingProduct.downloads?.[0]?.fileUrl || ''}
-                  onChange={(e) => {
-                    const dl = editingProduct.downloads?.[0] || { id: 'dl-1', title: 'Datasheet', fileType: 'PDF' as const };
-                    setEditingProduct({
-                      ...editingProduct,
-                      downloads: [{ ...dl, fileUrl: e.target.value }],
-                    });
-                  }}
-                  style={{ width: '100%', padding: '0.55rem 0.75rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
-                />
-                <span style={{ fontSize: '0.7rem', color: '#6b7280', marginTop: '0.2rem', display: 'block' }}>
-                  Leave empty if you do not want to show the &quot;Download Brochure&quot; button on the product sub-page.
-                </span>
-              </div>
+              <BrochureField
+                value={editingProduct.downloads?.[0]?.fileUrl || ''}
+                onChange={(fileUrl) => {
+                  const dl = editingProduct.downloads?.[0] || { id: 'dl-1', title: 'Brochure', fileType: 'PDF' as const };
+                  setEditingProduct((prev) => (prev ? { ...prev, downloads: [{ ...dl, fileUrl }] } : prev));
+                }}
+              />
 
               {/* Product Social Media Links */}
               <div>
                 <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#374151', marginBottom: '0.35rem' }}>
-                  Product Social Links (Leave empty to hide social buttons on product sub-page)
+                  Product Social Links (leave empty to hide the icon)
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.7rem', color: '#6b7280', marginBottom: '0.2rem' }}>Facebook URL</label>
-                    <input
-                      type="url"
-                      placeholder="https://facebook.com/..."
-                      value={editingProduct.socialLinks?.facebook || ''}
-                      onChange={(e) => setEditingProduct({
-                        ...editingProduct,
-                        socialLinks: { ...editingProduct.socialLinks, facebook: e.target.value }
-                      })}
-                      style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.7rem', color: '#6b7280', marginBottom: '0.2rem' }}>X / Twitter URL</label>
-                    <input
-                      type="url"
-                      placeholder="https://x.com/..."
-                      value={editingProduct.socialLinks?.twitter || ''}
-                      onChange={(e) => setEditingProduct({
-                        ...editingProduct,
-                        socialLinks: { ...editingProduct.socialLinks, twitter: e.target.value }
-                      })}
-                      style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.7rem', color: '#6b7280', marginBottom: '0.2rem' }}>LinkedIn URL</label>
-                    <input
-                      type="url"
-                      placeholder="https://linkedin.com/in/..."
-                      value={editingProduct.socialLinks?.linkedin || ''}
-                      onChange={(e) => setEditingProduct({
-                        ...editingProduct,
-                        socialLinks: { ...editingProduct.socialLinks, linkedin: e.target.value }
-                      })}
-                      style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
-                    />
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.7rem', color: '#6b7280', marginBottom: '0.2rem' }}>Instagram URL</label>
-                    <input
-                      type="url"
-                      placeholder="https://instagram.com/..."
-                      value={editingProduct.socialLinks?.instagram || ''}
-                      onChange={(e) => setEditingProduct({
-                        ...editingProduct,
-                        socialLinks: { ...editingProduct.socialLinks, instagram: e.target.value }
-                      })}
-                      style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
-                    />
-                  </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
+                  {([
+                    ['youtube', 'YouTube link', 'https://youtube.com/...'],
+                    ['instagram', 'Instagram link', 'https://instagram.com/...'],
+                  ] as const).map(([key, text, placeholder]) => (
+                    <div key={key}>
+                      <label htmlFor={`product-${key}`} style={{ display: 'block', fontSize: '0.7rem', color: '#6b7280', marginBottom: '0.2rem' }}>{text}</label>
+                      <input
+                        id={`product-${key}`}
+                        type="url"
+                        placeholder={placeholder}
+                        value={editingProduct.socialLinks?.[key] || ''}
+                        onChange={(e) => setEditingProduct({ ...editingProduct, socialLinks: { ...editingProduct.socialLinks, [key]: e.target.value } })}
+                        style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
+                      />
+                    </div>
+                  ))}
                 </div>
               </div>
+
+              {/* Related products */}
+              <fieldset style={{ border: '1px solid #e5e7eb', borderRadius: 6, padding: '1rem' }}>
+                <legend style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#111827', padding: '0 0.35rem' }}>Related products (bottom of this product page)</legend>
+                <select
+                  aria-label="How related products are chosen"
+                  value={editingProduct.related?.mode || 'auto'}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, related: { slugs: editingProduct.related?.slugs || [], mode: e.target.value as 'auto' | 'manual' | 'hidden' } })}
+                  style={{ width: '100%', padding: '0.5rem', borderRadius: 4, border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
+                >
+                  <option value="auto">Automatic: other products from the same category</option>
+                  <option value="manual">I will choose them (up to 3)</option>
+                  <option value="hidden">Do not show this section</option>
+                </select>
+                {editingProduct.related?.mode === 'manual' && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.4rem', marginTop: '0.75rem' }}>
+                    {products
+                      .filter((p) => p.id !== editingProduct.id && p.status === 'published')
+                      .map((p) => {
+                        const slugs = editingProduct.related?.slugs || [];
+                        const order = slugs.indexOf(p.slug);
+                        return (
+                          <label key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.8125rem', color: '#374151' }}>
+                            <input
+                              type="checkbox"
+                              checked={order >= 0}
+                              disabled={order < 0 && slugs.length >= 3}
+                              onChange={(e) =>
+                                setEditingProduct({ ...editingProduct, related: { mode: 'manual', slugs: e.target.checked ? [...slugs, p.slug] : slugs.filter((x) => x !== p.slug) } })
+                              }
+                            />
+                            {p.name}
+                            {order >= 0 && <span style={{ color: '#6b7280' }}>(shown {order + 1})</span>}
+                          </label>
+                        );
+                      })}
+                  </div>
+                )}
+              </fieldset>
 
               {/* Dynamic Technical Specifications Section */}
               <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: '1.25rem' }}>
@@ -3885,10 +3885,10 @@ function AdminDashboardContent() {
               >
                 <div>
                   <h4 style={{ margin: '0 0 0.25rem 0', fontSize: '0.9375rem', fontWeight: 600, color: '#1e40af' }}>
-                    Architectural Photo Gallery Grid ({editingProduct.gallery?.length || 0} configured)
+                    Photo Gallery Grid ({editingProduct.gallery?.length || 0} photos)
                   </h4>
                   <p style={{ margin: 0, fontSize: '0.75rem', color: '#3b82f6' }}>
-                    Choose how many photos to show (1 to 6) and add them. Each box has a fixed shape, and you crop to it.
+                    Build it row by row with different sizes. The gallery section appears on the product page only when photos are added here.
                   </p>
                 </div>
 
@@ -3954,19 +3954,6 @@ function AdminDashboardContent() {
 
                   <div>
                     <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 600, color: '#4b5563', marginBottom: '0.2rem' }}>
-                      Technical Specs Eyebrow
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. ENGINEERING & PHOTOMETRIC MATRIX"
-                      value={editingProduct.specsEyebrow || ''}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, specsEyebrow: e.target.value })}
-                      style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
-                    />
-                  </div>
-
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 600, color: '#4b5563', marginBottom: '0.2rem' }}>
                       Technical Specs Heading
                     </label>
                     <input
@@ -3974,19 +3961,6 @@ function AdminDashboardContent() {
                       placeholder="e.g. Technical Specifications"
                       value={editingProduct.specsHeading || ''}
                       onChange={(e) => setEditingProduct({ ...editingProduct, specsHeading: e.target.value })}
-                      style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
-                    />
-                  </div>
-
-                  <div style={{ gridColumn: 'span 2' }}>
-                    <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 600, color: '#4b5563', marginBottom: '0.2rem' }}>
-                      Technical Specs Description Paragraph
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Precision photometric data, electrical ratings, and mechanical dimensions measured in accordance with laboratory standards."
-                      value={editingProduct.specsDescription || ''}
-                      onChange={(e) => setEditingProduct({ ...editingProduct, specsDescription: e.target.value })}
                       style={{ width: '100%', padding: '0.45rem 0.65rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.8125rem' }}
                     />
                   </div>
@@ -4087,8 +4061,10 @@ function AdminDashboardContent() {
                   id: img.id || `slot-${i}`,
                   url: img.url,
                   alt: img.alt || '',
-                  tag: `0${i + 1} / ARCHITECTURAL PERSPECTIVE`,
+                  tag: '',
                   caption: img.caption || '',
+                  rowId: img.rowId,
+                  rowStyle: img.rowStyle,
                 }))
               }
               onCancel={() => setIsGridBuilderOpen(false)}
@@ -4098,8 +4074,10 @@ function AdminDashboardContent() {
                   gallery: configuredPhotos.map((p, idx) => ({
                     id: p.id || `img-${idx}`,
                     url: p.url,
-                    alt: p.alt || `${editingProduct.name} perspective ${idx + 1}`,
+                    alt: p.alt || `${editingProduct.name} photo ${idx + 1}`,
                     caption: p.caption,
+                    rowId: p.rowId,
+                    rowStyle: p.rowStyle,
                   })),
                 });
                 setIsGridBuilderOpen(false);
@@ -4393,15 +4371,6 @@ function AdminDashboardContent() {
                       )}
                     </div>
 
-                    <div>
-                      <input
-                        type="url"
-                        placeholder="Or paste direct image URL (Unsplash, Supabase, CDN)..."
-                        value={newSlideData.imageUrl}
-                        onChange={(e) => setNewSlideData({ ...newSlideData, imageUrl: e.target.value })}
-                        style={{ width: '100%', padding: '0.5rem 0.75rem', borderRadius: '4px', border: '1px solid #d1d5db', fontSize: '0.75rem' }}
-                      />
-                    </div>
                   </div>
                 </div>
               </div>
@@ -4523,32 +4492,19 @@ function AdminDashboardContent() {
           aspectRatioPreset={cropperModal.aspectPreset || '16:9'}
           onClose={() => setCropperModal({ isOpen: false })}
           onCropComplete={async (res) => {
-            try {
-              // Upload blob to server image compressor for a clean, persistent /media/*.webp URL
-              const formData = new FormData();
-              const uploadFile = new File([res.blob], res.filename || 'luminaire-asset.webp', { type: 'image/webp' });
-              formData.append('files', uploadFile);
-              formData.append('quality', '85');
-              formData.append('maxWidth', '2048');
-
-              const upRes = await fetch('/api/admin/compress', {
-                method: 'POST',
-                body: formData,
-              });
-              const upData = await upRes.json();
-              if (upData.success && upData.files && upData.files[0]?.url) {
-                if (cropperModal.onSuccess) cropperModal.onSuccess(upData.files[0].url);
-                showToast('Image uploaded & optimized as high-performance WebP!');
-                setCropperModal({ isOpen: false });
-                return;
-              }
-            } catch (upErr) {
-              console.warn('[Image Upload Fallback to DataURL]:', upErr);
-            }
-
-            // Fallback to dataUrl if upload endpoint fails
-            if (cropperModal.onSuccess) cropperModal.onSuccess(res.dataUrl);
+            const done = cropperModal.onSuccess;
             setCropperModal({ isOpen: false });
+            showToast('Uploading photo…');
+            pendingUploads.current += 1;
+            try {
+              const url = await uploadImage(res.blob, res.filename);
+              done?.(url);
+              showToast('Photo uploaded.');
+            } catch (err) {
+              showToast(err instanceof Error ? err.message : 'Upload failed. Please try again.', 'error');
+            } finally {
+              pendingUploads.current -= 1;
+            }
           }}
         />
       )}

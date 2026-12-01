@@ -17,6 +17,8 @@ import {
   DEFAULT_WHY_CHOOSE_US,
   DEFAULT_PROCESS,
   DEFAULT_PROJECT_CTA,
+  DEFAULT_BESPOKE_DESIGN,
+  BespokeDesignConfig,
   DEFAULT_TYPOGRAPHY,
   HeroSlideConfig,
   ProjectConfig,
@@ -88,6 +90,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: true, data: projectCta }, { headers: NO_CACHE_HEADERS });
     }
 
+    if (key === 'home_bespoke') {
+      const bespoke = await getSetting<BespokeDesignConfig>('home_bespoke', DEFAULT_BESPOKE_DESIGN);
+      return NextResponse.json({ success: true, data: bespoke }, { headers: NO_CACHE_HEADERS });
+    }
+
     if (isLegalPageKey(key)) {
       return NextResponse.json({ success: true, data: await getLegalPage(key) }, { headers: NO_CACHE_HEADERS });
     }
@@ -102,7 +109,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Default 'all'
-    const [heroSlides, projects, projectSettings, contact, philosophy, whyChooseUs, process, projectCta] =
+    const [heroSlides, projects, projectSettings, contact, philosophy, whyChooseUs, process, projectCta, bespoke] =
       await Promise.all([
         getSetting<HeroSlideConfig[]>('hero_slides', DEFAULT_HERO_SLIDES),
         getSetting<ProjectConfig[]>('site_projects', DEFAULT_PROJECTS),
@@ -112,6 +119,7 @@ export async function GET(req: NextRequest) {
         getSetting<WhyChooseUsConfig>('home_why_choose_us', DEFAULT_WHY_CHOOSE_US),
         getSetting<ProcessConfig>('home_process', DEFAULT_PROCESS),
         getSetting<ProjectCtaConfig>('home_project_cta', DEFAULT_PROJECT_CTA),
+        getSetting<BespokeDesignConfig>('home_bespoke', DEFAULT_BESPOKE_DESIGN),
       ]);
 
     return NextResponse.json(
@@ -126,6 +134,7 @@ export async function GET(req: NextRequest) {
           whyChooseUs,
           process,
           projectCta,
+          bespoke,
         },
       },
       { headers: NO_CACHE_HEADERS }

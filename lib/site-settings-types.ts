@@ -42,7 +42,7 @@ export interface ContactConfig {
   studioAddress: string;
   businessHours: string;
   instagramUrl: string;
-  linkedinUrl: string;
+  youtubeUrl?: string;
 }
 
 export interface ProjectSettings {
@@ -77,6 +77,11 @@ export interface WhyChooseUsConfig {
   headline: string;
   description: string;
   pillars: ValuePillar[];
+  /** The line + link under the cards */
+  showStrip?: boolean;
+  stripText?: string;
+  stripLinkText?: string;
+  stripLinkHref?: string;
 }
 
 export interface BespokeStepConfig {
@@ -92,6 +97,26 @@ export interface ProcessConfig {
   eyebrow: string;
   headline: string;
   steps: BespokeStepConfig[];
+  /** Optional button under the steps (hidden unless switched on) */
+  showButton?: boolean;
+  buttonText?: string;
+  buttonHref?: string;
+}
+
+/** "Bespoke by Design" section on the home page */
+export interface BespokeDesignConfig {
+  show: boolean;
+  eyebrow: string;
+  headline: string;
+  description: string;
+  steps: { title: string; description: string }[];
+  showButton: boolean;
+  buttonText: string;
+  buttonHref: string;
+  imageUrl: string;
+  imageAlt: string;
+  /** Four labels around the photo */
+  labels: { label: string; value: string }[];
 }
 
 export interface ProjectCtaConfig {
@@ -162,7 +187,7 @@ export const DEFAULT_CONTACT: ContactConfig = {
   studioAddress: 'Level 14, Tower 3, One International Centre, Senapati Bapat Marg, Prabhadevi, Mumbai 400013, India',
   businessHours: 'Monday – Friday: 09:30 to 18:30 IST',
   instagramUrl: 'https://instagram.com/kirteeandassoc',
-  linkedinUrl: 'https://linkedin.com/company/kirteeandassoc',
+  youtubeUrl: '',
 };
 
 export const DEFAULT_PROJECT_SETTINGS: ProjectSettings = {
@@ -241,6 +266,10 @@ export const DEFAULT_WHY_CHOOSE_US: WhyChooseUsConfig = {
       image: 'https://images.unsplash.com/photo-1507652313519-d4e9174996dd?auto=format&fit=crop&w=1200&q=85',
     },
   ],
+  showStrip: true,
+  stripText: 'Direct technical access to photometric engineers & custom luminaire prototyping.',
+  stripLinkText: 'Request Specification Package',
+  stripLinkHref: '/contact?topic=Bespoke%20Specification',
 };
 
 export const DEFAULT_PROCESS: ProcessConfig = {
@@ -283,6 +312,31 @@ export const DEFAULT_PROCESS: ProcessConfig = {
       image: '/images/bespoke/04-installation.jpg',
       imageAlt: 'Monolithic gallery architectural lighting installation',
     },
+  ],
+};
+
+export const DEFAULT_BESPOKE_DESIGN: BespokeDesignConfig = {
+  show: true,
+  eyebrow: 'BESPOKE BY DESIGN',
+  headline: 'FROM CATALOGUE TO CREATION',
+  description:
+    'We adapt our existing range to your architectural vision — with custom dimensions, finishes, optics and technical integration.',
+  steps: [
+    { title: 'SELECT', description: 'a product' },
+    { title: 'ADAPT', description: 'specifications' },
+    { title: 'ENGINEER', description: 'technical details' },
+    { title: 'SPECIFY', description: 'for your project' },
+  ],
+  showButton: true,
+  buttonText: 'START A BESPOKE PROJECT',
+  buttonHref: '/contact?topic=Bespoke%20Luminaire%20Engineering',
+  imageUrl: '/media/bespoke-cylinder-luminaire.webp',
+  imageAlt: 'Customizable cylinder luminaire with precision optical reflector',
+  labels: [
+    { label: 'FINISH', value: 'Matte Black' },
+    { label: 'MATERIAL', value: 'Aluminium' },
+    { label: 'OPTICS', value: 'Narrow beam' },
+    { label: 'DIMENSIONS', value: 'Customizable' },
   ],
 };
 
@@ -417,6 +471,9 @@ export interface BrandConfig {
   brandName: string;
   /** Small line under the name in the header, e.g. "Architectural Lighting" (optional) */
   tagline: string;
+  /** Footer: small capital line under the logo, and the short paragraph below it ("" = hidden) */
+  footerHeading: string;
+  footerText: string;
   /** Logo image: "" = text only. A /media/... path or an https:// URL. */
   logoUrl: string;
   logoAlt: string;
@@ -428,6 +485,8 @@ export interface BrandConfig {
 export const DEFAULT_BRAND: BrandConfig = {
   brandName: 'Kirtee & Associates',
   tagline: 'Architectural Lighting',
+  footerHeading: 'Architectural Lighting & Bespoke Luminaires',
+  footerText: 'Precision engineered architectural lighting instruments, custom optical grazers, and bespoke luminaire design.',
   logoUrl: '',
   logoAlt: '',
   logoSize: 'medium',
@@ -448,6 +507,8 @@ export function sanitizeBrand(input: unknown): BrandConfig {
   return {
     brandName: name || DEFAULT_BRAND.brandName,
     tagline: str(raw.tagline, 60, DEFAULT_BRAND.tagline),
+    footerHeading: str(raw.footerHeading, 120, DEFAULT_BRAND.footerHeading),
+    footerText: str(raw.footerText, 400, DEFAULT_BRAND.footerText),
     logoUrl,
     logoAlt: str(raw.logoAlt, 120, ''),
     logoSize: raw.logoSize === 'small' || raw.logoSize === 'large' ? raw.logoSize : 'medium',

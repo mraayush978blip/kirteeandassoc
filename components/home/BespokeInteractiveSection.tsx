@@ -4,29 +4,16 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
+import { BespokeDesignConfig, DEFAULT_BESPOKE_DESIGN } from '@/lib/site-settings-types';
 
-interface Hotspot {
-  id: string;
-  label: string;
-  value: string;
-}
-
-const hotspots: Hotspot[] = [
-  { id: 'h1', label: 'FINISH', value: 'Matte Black' },
-  { id: 'h2', label: 'MATERIAL', value: 'Aluminium' },
-  { id: 'h3', label: 'OPTICS', value: 'Narrow beam' },
-  { id: 'h4', label: 'DIMENSIONS', value: 'Customizable' },
-];
-
-export const BespokeInteractiveSection: React.FC = () => {
+export const BespokeInteractiveSection: React.FC<{ config?: BespokeDesignConfig }> = ({ config }) => {
   const [activeHotspot, setActiveHotspot] = useState<string | null>(null);
+  const data = { ...DEFAULT_BESPOKE_DESIGN, ...config };
+  if (!data.show) return null;
 
-  const steps = [
-    { num: '01', title: 'SELECT', desc: 'a product' },
-    { num: '02', title: 'ADAPT', desc: 'specifications' },
-    { num: '03', title: 'ENGINEER', desc: 'technical details' },
-    { num: '04', title: 'SPECIFY', desc: 'for your project' },
-  ];
+  // Positions around the photo are fixed (h1..h4); the words come from the admin
+  const hotspots = data.labels.slice(0, 4).map((l, i) => ({ id: `h${i + 1}`, ...l }));
+  const steps = data.steps.filter((s) => s.title || s.description);
 
   return (
     <section
@@ -64,7 +51,7 @@ export const BespokeInteractiveSection: React.FC = () => {
                 marginBottom: '1.25rem',
               }}
             >
-              BESPOKE BY DESIGN
+              {data.eyebrow}
             </span>
 
             <h2
@@ -78,7 +65,7 @@ export const BespokeInteractiveSection: React.FC = () => {
                 marginBottom: '1.5rem',
               }}
             >
-              FROM CATALOGUE TO CREATION
+              {data.headline}
             </h2>
 
             <p
@@ -90,8 +77,7 @@ export const BespokeInteractiveSection: React.FC = () => {
                 maxWidth: '520px',
               }}
             >
-              We adapt our existing range to your architectural vision — with custom dimensions, finishes, optics and
-              technical integration.
+              {data.description}
             </p>
 
             {/* 4 Steps Row */}
@@ -106,19 +92,8 @@ export const BespokeInteractiveSection: React.FC = () => {
                 paddingTop: '2rem',
               }}
             >
-              {steps.map((step) => (
-                <div key={step.num}>
-                  <span
-                    style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '0.75rem',
-                      color: '#6b7280',
-                      display: 'block',
-                      marginBottom: '0.35rem',
-                    }}
-                  >
-                    {step.num}
-                  </span>
+              {steps.map((step, i) => (
+                <div key={i}>
                   <h4
                     style={{
                       fontFamily: 'var(--font-sans)',
@@ -139,15 +114,16 @@ export const BespokeInteractiveSection: React.FC = () => {
                       display: 'block',
                     }}
                   >
-                    {step.desc}
+                    {step.description}
                   </span>
                 </div>
               ))}
             </div>
 
             {/* Pill CTA Button */}
+            {data.showButton && data.buttonText && (
             <Link
-              href="/contact?topic=Bespoke%20Luminaire%20Engineering"
+              href={data.buttonHref || '/contact'}
               className="btn btn-pill"
               style={{
                 backgroundColor: 'transparent',
@@ -172,9 +148,10 @@ export const BespokeInteractiveSection: React.FC = () => {
                 e.currentTarget.style.color = '#2d333e';
               }}
             >
-              <span>START A BESPOKE PROJECT</span>
+              <span>{data.buttonText}</span>
               <ArrowRight size={15} />
             </Link>
+            )}
           </div>
 
           {/* Right Column: Interactive Annotated Luminaire */}
@@ -183,6 +160,7 @@ export const BespokeInteractiveSection: React.FC = () => {
               className="bsp-stage"
             >
               {/* Product Visual Centerpiece */}
+              {data.imageUrl && (
               <div
                 className="bsp-visual"
                 style={{
@@ -192,20 +170,21 @@ export const BespokeInteractiveSection: React.FC = () => {
                 }}
               >
                 <Image
-                  src="/media/bespoke-cylinder-luminaire.webp"
-                  alt="Customizable cylinder luminaire with precision optical reflector"
+                  src={data.imageUrl}
+                  alt={data.imageAlt || data.headline}
                   fill
                   sizes="400px"
-                  priority
+                  quality={90}
                   style={{
                     objectFit: 'cover',
                     borderRadius: '8px',
                   }}
                 />
               </div>
+              )}
 
               {/* Callouts: beside the photo on wide screens, under it otherwise (never on top of it) */}
-              {hotspots.map((spot) => {
+              {hotspots.filter((spot) => spot.label || spot.value).map((spot) => {
                 const isHovered = activeHotspot === spot.id;
                 return (
                   <div

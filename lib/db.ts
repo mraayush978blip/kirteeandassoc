@@ -174,9 +174,36 @@ export async function checkDatabaseConnection(): Promise<{
   }
 }
 
+/** Shown only if a product has no photo at all. The website never fills in stock photography. */
+const NO_PHOTO = '/images/no-photo.svg';
+
 // -------------------------------------------------------------
 // Products API (database only: there is no local/bundled catalog)
 // -------------------------------------------------------------
+/**
+ * "Related products" chosen per product in the admin console. Kept as one settings row
+ * (product id -> choice), so the products table needs no schema change.
+ */
+const RELATED_KEY = 'product_related';
+
+async function getRelatedChoices(): Promise<Record<string, Product['related']>> {
+  try {
+    const { rows } = await query<{ value: Record<string, Product['related']> }>('SELECT value FROM site_settings WHERE key = $1', [RELATED_KEY]);
+    return rows[0]?.value || {};
+  } catch {
+    return {};
+  }
+}
+
+async function saveRelatedChoice(productId: string, choice: Product['related']): Promise<void> {
+  await query(
+    `INSERT INTO site_settings (key, value, updated_at)
+     VALUES ($1, jsonb_build_object($2::text, $3::jsonb), CURRENT_TIMESTAMP)
+     ON CONFLICT (key) DO UPDATE SET value = site_settings.value || EXCLUDED.value, updated_at = CURRENT_TIMESTAMP`,
+    [RELATED_KEY, productId, JSON.stringify(choice || { mode: 'auto', slugs: [] })]
+  );
+}
+
 export async function getProductsFromDb(): Promise<Product[]> {
   try {
     const { rows } = await query<Record<string, any>>(`
@@ -191,13 +218,14 @@ export async function getProductsFromDb(): Promise<Product[]> {
     `);
 
     if (rows && rows.length > 0) {
+      const relatedByProduct = await getRelatedChoices();
       const dbProducts: Product[] = rows.map((r) => ({
         id: r.id,
         slug: r.slug,
         sku: r.sku || '',
         name: r.name,
         codeLabel: r.code_label || r.name.toUpperCase(),
-        designer: r.designer || 'Kirtee & Associates Studio',
+        designer: r.designer || '',
         catalogType: r.catalog_type as 'dry' | 'wet',
         tagline: r.tagline || '',
         shortDescription: r.short_description || '',
@@ -217,7 +245,7 @@ export async function getProductsFromDb(): Promise<Product[]> {
         order: r.order_index || 1,
         heroImage: {
           id: r.hero_image_id || `img-${r.slug}`,
-          url: r.hero_image_url || 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=1600&q=80',
+          url: r.hero_image_url || NO_PHOTO,
           alt: r.hero_image_alt || r.name,
           isPrimary: true,
         },
@@ -228,7 +256,7 @@ export async function getProductsFromDb(): Promise<Product[]> {
               : [
                   {
                     id: r.hero_image_id || `img-${r.slug}`,
-                    url: r.hero_image_url || 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=1600&q=80',
+                    url: r.hero_image_url || NO_PHOTO,
                     alt: r.hero_image_alt || r.name,
                     isPrimary: true,
                   },
@@ -245,6 +273,7 @@ export async function getProductsFromDb(): Promise<Product[]> {
         galleryHeading: r.gallery_heading || undefined,
         galleryDescription: r.gallery_description || undefined,
         relatedHeading: r.related_heading || undefined,
+        related: relatedByProduct[r.id],
         seo: {
           metaTitle: `${r.name} | Kirtee & Associates`,
           metaDescription: r.short_description || r.name,
@@ -285,7 +314,7 @@ export async function saveProductToDb(input: Partial<Product>): Promise<{ succes
     sku: product.sku || '',
     name,
     codeLabel: product.codeLabel || name.toUpperCase(),
-    designer: product.designer || 'Kirtee & Associates Studio',
+    designer: product.designer || '',
     catalogType,
     category: product.category || {
       id: categoryId,
@@ -304,7 +333,7 @@ export async function saveProductToDb(input: Partial<Product>): Promise<{ succes
     order: product.order || 1,
     heroImage: product.heroImage || {
       id: `img-${slug}`,
-      url: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=1600&q=80',
+      url: NO_PHOTO,
       alt: name,
       isPrimary: true,
     },
@@ -323,6 +352,7 @@ export async function saveProductToDb(input: Partial<Product>): Promise<{ succes
     galleryHeading: product.galleryHeading || '',
     galleryDescription: product.galleryDescription || '',
     relatedHeading: product.relatedHeading || '',
+    related: product.related || { mode: 'auto', slugs: [] },
     seo: product.seo || {
       metaTitle: `${name} | Kirtee & Associates`,
       metaDescription: product.shortDescription || name,
@@ -339,7 +369,7 @@ export async function saveProductToDb(input: Partial<Product>): Promise<{ succes
     ['sku', fullProduct.sku || ''],
     ['name', name],
     ['code_label', fullProduct.codeLabel || name.toUpperCase()],
-    ['designer', fullProduct.designer || 'Kirtee & Associates Studio'],
+    ['designer', fullProduct.designer || ''],
     ['catalog_type', catalogType],
     ['category_id', categoryId],
     ['subcategory', fullProduct.subcategory || ''],
@@ -398,6 +428,15 @@ export async function saveProductToDb(input: Partial<Product>): Promise<{ succes
     }
   }
 
+
+  if (dbOk) {
+    try {
+      await saveRelatedChoice(id, fullProduct.related);
+    } catch (err) {
+      dbOk = false;
+      dbError = err instanceof Error ? err.message : String(err);
+    }
+  }
 
   if (!dbOk) {
     return {
@@ -459,6 +498,8 @@ export async function deleteProductFromDb(
   try {
     await query('DELETE FROM products WHERE id = $1', [target.id]);
     dbOk = true;
+    // Forget its related-products choice too
+    await query('UPDATE site_settings SET value = value - $1::text WHERE key = $2', [target.id, RELATED_KEY]).catch(() => {});
   } catch (err) {
     dbError = err instanceof Error ? err.message : String(err);
   }

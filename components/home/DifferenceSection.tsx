@@ -88,20 +88,8 @@ export const DifferenceSection: React.FC<DifferenceSectionProps> = ({ config }) 
             paddingTop: 'clamp(2rem, 4vw, 3rem)',
           }}
         >
-          {pillars.map((item) => (
-            <div key={item.num} style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-              <span
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '0.8125rem',
-                  color: '#9ca3af',
-                  letterSpacing: '0.1em',
-                  marginBottom: '0.85rem',
-                  display: 'block',
-                }}
-              >
-                {item.num}
-              </span>
+          {pillars.map((item, i) => (
+            <div key={i} style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
               <h3
                 style={{
                   fontFamily: 'var(--font-sans)',

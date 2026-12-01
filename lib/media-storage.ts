@@ -95,6 +95,36 @@ export async function storeMedia(buffer: Buffer, filename: string, contentType: 
   return `/media/${filename}`;
 }
 
+/**
+ * One-time upload link so the browser can send a large file straight to Supabase Storage.
+ * Returns null when storage is local (the file then goes through the server).
+ */
+export async function createSignedUpload(filename: string): Promise<{ uploadUrl: string; publicUrl: string } | null> {
+  if (!isSafeFilename(filename)) throw new Error('Unsafe filename.');
+  const cfg = supabaseConfig();
+  if (!cfg) return null;
+  const sign = () =>
+    fetch(`${cfg.url}/storage/v1/object/upload/sign/${BUCKET}/${encodeURIComponent(filename)}`, {
+      method: 'POST',
+      headers: { ...authHeaders(cfg.key), 'Content-Type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(10000),
+    });
+  let res = await sign();
+  if (!res.ok) {
+    await ensureBucket(cfg);
+    res = await sign();
+  }
+  const data = (await res.json().catch(() => null)) as { url?: string } | null;
+  if (!res.ok || !data?.url) {
+    throw new Error('Storage refused the upload. Check the Supabase secret key in the hosting settings.');
+  }
+  return {
+    uploadUrl: `${cfg.url}/storage/v1${data.url}`,
+    publicUrl: `${cfg.url}/storage/v1/object/public/${BUCKET}/${encodeURIComponent(filename)}`,
+  };
+}
+
 /** Deletes a stored file from every backend it may live in. Returns freed bytes (local only). */
 export async function deleteMedia(filename: string): Promise<number> {
   if (!isSafeFilename(filename)) return 0;

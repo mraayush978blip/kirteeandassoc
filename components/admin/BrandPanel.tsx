@@ -166,9 +166,6 @@ export const BrandPanel: React.FC<Props> = ({ showToast }) => {
           )}
         </div>
 
-        <label style={label} htmlFor="brand-logo-url">…or paste a logo image link</label>
-        <input id="brand-logo-url" style={input} value={brand.logoUrl} placeholder="https://… or /media/logo.webp" onChange={(e) => patch({ logoUrl: e.target.value })} />
-
         {brand.logoUrl && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginTop: '1rem' }}>
             <div>
@@ -189,6 +186,23 @@ export const BrandPanel: React.FC<Props> = ({ showToast }) => {
             </label>
           </div>
         )}
+      </section>
+
+      {/* Footer text */}
+      <section style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1.25rem', marginTop: '1rem' }}>
+        <h2 style={{ fontSize: '1rem', fontWeight: 600, margin: '0 0 1rem' }}>3. Footer text (bottom of every page)</h2>
+        <div style={{ display: 'grid', gap: '1rem' }}>
+          <div>
+            <label style={label} htmlFor="brand-footer-heading">Capital line under the logo</label>
+            <input id="brand-footer-heading" style={input} value={brand.footerHeading} maxLength={120} onChange={(e) => patch({ footerHeading: e.target.value })} />
+            <p style={hint}>Leave empty to hide it.</p>
+          </div>
+          <div>
+            <label style={label} htmlFor="brand-footer-text">Short paragraph</label>
+            <textarea id="brand-footer-text" style={{ ...input, resize: 'vertical' }} rows={3} value={brand.footerText} maxLength={400} onChange={(e) => patch({ footerText: e.target.value })} />
+            <p style={hint}>Leave empty to hide it. The address and social links are edited in Contact &amp; WhatsApp.</p>
+          </div>
+        </div>
       </section>
 
       <div style={{ position: 'sticky', bottom: 0, marginTop: '1.25rem', background: '#f9fafb', borderTop: '1px solid #e5e7eb', padding: '0.85rem 0', display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>

@@ -5,9 +5,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Product, ProductSpecification } from '@/types/product';
 import { ChevronLeft, ChevronRight, Download, X, Maximize2 } from 'lucide-react';
-import { gridLayout, ratioCss, MAX_GRID_PHOTOS } from '@/lib/photo-grid';
+import { galleryRows, ratioCss } from '@/lib/photo-grid';
 import { useScrollLock } from '@/lib/useScrollLock';
-import { FacebookIcon, XTwitterIcon, LinkedinIcon, InstagramIcon } from '@/components/ui/Icons';
+import { YoutubeIcon, InstagramIcon } from '@/components/ui/Icons';
 
 export interface ArtemideProductDetailProps {
   product: Product;
@@ -28,7 +28,6 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
   const [selectedPhoto, setSelectedPhoto] = useState<{
     url: string;
     alt: string;
-    tag: string;
     caption: string;
   } | null>(null);
 
@@ -49,54 +48,8 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
     setCurrentImageIndex((prev) => (prev + 1) % allImages.length);
   };
 
-  const handleShare = (platform: 'facebook' | 'twitter' | 'linkedin') => {
-    if (typeof window === 'undefined') return;
-    const url = encodeURIComponent(window.location.href);
-    const text = encodeURIComponent(`${product.name} by Kirtee & Associates Architectural Collection`);
-
-    if (platform === 'facebook') {
-      window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, '_blank', 'noopener,noreferrer');
-    } else if (platform === 'twitter') {
-      window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank', 'noopener,noreferrer');
-    } else if (platform === 'linkedin') {
-      window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${url}`, '_blank', 'noopener,noreferrer');
-    }
-  };
-
-  const handleDownloadBrochure = () => {
-    const download = product.downloads?.[0];
-    if (download && download.fileUrl && download.fileUrl !== '#') {
-      window.open(download.fileUrl, '_blank');
-    } else {
-      alert(`Downloading ${product.name} Technical Specification Brochure & Photometric Package (PDF)...`);
-    }
-  };
-
-  const scrollToSpecs = () => {
-    const el = document.getElementById('technical-specifications');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
-
-  // Photo grid = exactly the photos the admin added (1-6). Nothing is auto-added: the layout
-  // is picked from the number of photos, and every slot shows its photo at the exact crop ratio.
-  const productPhotos: { url: string; alt: string; tag: string; caption: string }[] = [];
-  {
-    const seen = new Set<string>();
-    for (const img of product.gallery || []) {
-      if (!img || !img.url || seen.has(img.url) || productPhotos.length >= MAX_GRID_PHOTOS) continue;
-      seen.add(img.url);
-      const n = productPhotos.length + 1;
-      productPhotos.push({
-        url: img.url,
-        alt: img.alt || `${product.name} view ${n}`,
-        tag: `0${n} / PERSPECTIVE`,
-        caption: img.caption || '',
-      });
-    }
-  }
-  const photoSlots = gridLayout(productPhotos.length || 1);
+  // Photo grid = exactly the rows the admin built. Nothing is auto-added.
+  const photoRows = galleryRows(product.gallery || []);
 
   return (
     <div style={{ backgroundColor: '#ffffff', minHeight: '100vh', overflowX: 'hidden' }}>
@@ -123,6 +76,7 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
               alt={allImages[currentImageIndex].alt || product.name}
               fill
               priority
+              quality={90}
               sizes="100vw"
               style={{
                 objectFit: 'cover',
@@ -360,18 +314,12 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
                 const brochureUrl = product.downloads?.[0]?.fileUrl?.trim();
                 const hasBrochure = Boolean(brochureUrl && brochureUrl !== '#' && brochureUrl !== '');
 
-                const fbUrl = product.socialLinks?.facebook?.trim();
-                const twitterUrl = product.socialLinks?.twitter?.trim();
-                const linkedinUrl = product.socialLinks?.linkedin?.trim();
-                const instaUrl = product.socialLinks?.instagram?.trim();
+                const socials = [
+                  { href: product.socialLinks?.youtube?.trim(), label: 'YouTube', Icon: YoutubeIcon },
+                  { href: product.socialLinks?.instagram?.trim(), label: 'Instagram', Icon: InstagramIcon },
+                ].filter((s) => s.href);
 
-                const hasFb = Boolean(fbUrl && fbUrl !== '');
-                const hasTwitter = Boolean(twitterUrl && twitterUrl !== '');
-                const hasLinkedin = Boolean(linkedinUrl && linkedinUrl !== '');
-                const hasInsta = Boolean(instaUrl && instaUrl !== '');
-                const hasSocial = hasFb || hasTwitter || hasLinkedin || hasInsta;
-
-                if (!hasBrochure && !hasSocial) return null;
+                if (!hasBrochure && socials.length === 0) return null;
 
                 return (
                   <div
@@ -416,141 +364,18 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
                           e.currentTarget.style.color = '#111827';
                         }}
                       >
-                        <span>{product.brochureButtonText || product.downloads?.[0]?.title || 'Download Brochure'}</span>
+                        <span>{product.brochureButtonText || 'Download Brochure'}</span>
                         <Download size={13} strokeWidth={2} />
                       </a>
                     )}
 
-                    {/* Social Share Round Icons (Only configured platforms) */}
-                    {hasSocial && (
+                    {socials.length > 0 && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                        {hasFb && (
-                          <a
-                            href={fbUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Facebook Profile"
-                            style={{
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '50%',
-                              border: '1px solid #d1d5db',
-                              background: 'none',
-                              color: '#4b5563',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              textDecoration: 'none',
-                              transition: 'border-color 0.2s ease, color 0.2s ease',
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.borderColor = '#111827';
-                              e.currentTarget.style.color = '#111827';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.borderColor = '#d1d5db';
-                              e.currentTarget.style.color = '#4b5563';
-                            }}
-                          >
-                            <FacebookIcon size={14} />
+                        {socials.map(({ href, label, Icon }) => (
+                          <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="product-social">
+                            <Icon size={14} />
                           </a>
-                        )}
-
-                        {hasTwitter && (
-                          <a
-                            href={twitterUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="X (Twitter) Profile"
-                            style={{
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '50%',
-                              border: '1px solid #d1d5db',
-                              background: 'none',
-                              color: '#4b5563',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              textDecoration: 'none',
-                              transition: 'border-color 0.2s ease, color 0.2s ease',
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.borderColor = '#111827';
-                              e.currentTarget.style.color = '#111827';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.borderColor = '#d1d5db';
-                              e.currentTarget.style.color = '#4b5563';
-                            }}
-                          >
-                            <XTwitterIcon size={13} />
-                          </a>
-                        )}
-
-                        {hasLinkedin && (
-                          <a
-                            href={linkedinUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="LinkedIn Profile"
-                            style={{
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '50%',
-                              border: '1px solid #d1d5db',
-                              background: 'none',
-                              color: '#4b5563',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              textDecoration: 'none',
-                              transition: 'border-color 0.2s ease, color 0.2s ease',
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.borderColor = '#111827';
-                              e.currentTarget.style.color = '#111827';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.borderColor = '#d1d5db';
-                              e.currentTarget.style.color = '#4b5563';
-                            }}
-                          >
-                            <LinkedinIcon size={13} />
-                          </a>
-                        )}
-
-                        {hasInsta && (
-                          <a
-                            href={instaUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Instagram Profile"
-                            style={{
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '50%',
-                              border: '1px solid #d1d5db',
-                              background: 'none',
-                              color: '#4b5563',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              textDecoration: 'none',
-                              transition: 'border-color 0.2s ease, color 0.2s ease',
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.borderColor = '#111827';
-                              e.currentTarget.style.color = '#111827';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.borderColor = '#d1d5db';
-                              e.currentTarget.style.color = '#4b5563';
-                            }}
-                          >
-                            <InstagramIcon size={14} />
-                          </a>
-                        )}
+                        ))}
                       </div>
                     )}
                   </div>
@@ -558,7 +383,7 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
               })()}
 
               {/* Editorial Narrative Text */}
-              <div style={{ position: 'relative', paddingBottom: '2rem' }}>
+              <div>
                 <p
                   style={{
                     fontFamily: 'var(--font-sans)',
@@ -574,67 +399,6 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
                   {product.editorialStory || product.fullDescription}
                 </p>
 
-                {/* Bottom Right Corner: Spec Sheet Quick Link [ ⊠ ] */}
-                <div style={{ position: 'absolute', bottom: 0, right: 0 }}>
-                  <button
-                    type="button"
-                    onClick={scrollToSpecs}
-                    title="Jump to Technical Specifications"
-                    aria-label="View Technical Specifications"
-                    style={{
-                      width: '34px',
-                      height: '34px',
-                      borderRadius: '2px',
-                      border: '1px solid #9ca3af',
-                      backgroundColor: '#ffffff',
-                      color: '#374151',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = '#111827';
-                      e.currentTarget.style.color = '#111827';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = '#9ca3af';
-                      e.currentTarget.style.color = '#374151';
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: '14px',
-                        height: '14px',
-                        border: '1.5px solid currentColor',
-                        position: 'relative',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <div
-                        style={{
-                          position: 'absolute',
-                          width: '100%',
-                          height: '1px',
-                          backgroundColor: 'currentColor',
-                          transform: 'rotate(45deg)',
-                        }}
-                      />
-                      <div
-                        style={{
-                          position: 'absolute',
-                          width: '100%',
-                          height: '1px',
-                          backgroundColor: 'currentColor',
-                          transform: 'rotate(-45deg)',
-                        }}
-                      />
-                    </div>
-                  </button>
-                </div>
               </div>
             </div>
           </div>
@@ -653,20 +417,6 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
               }}
             >
               <div style={{ marginBottom: 'clamp(1.25rem, 2.5vw, 2.25rem)' }}>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '0.6875rem',
-                    fontWeight: 600,
-                    letterSpacing: '0.16em',
-                    textTransform: 'uppercase',
-                    color: '#6b7280',
-                    marginBottom: '0.35rem',
-                  }}
-                >
-                  {product.specsEyebrow || 'ENGINEERING & PHOTOMETRIC MATRIX'}
-                </span>
                 <h2
                   style={{
                     fontFamily: 'var(--font-sans)',
@@ -679,18 +429,6 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
                 >
                   {product.specsHeading || 'Technical Specifications'}
                 </h2>
-                <p
-                  style={{
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: 'clamp(0.8125rem, 1.4vw, 0.9375rem)',
-                    color: '#4b5563',
-                    marginTop: '0.4rem',
-                    maxWidth: '720px',
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {product.specsDescription || 'Precision photometric data, electrical ratings, and mechanical dimensions measured in accordance with laboratory standards.'}
-                </p>
               </div>
 
               <div
@@ -761,7 +499,7 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
       {/* ========================================================= */}
       {/* 4. UNIQUE PRODUCT PERSPECTIVES PHOTO GRID (FRAMED WITH BALANCED RATIOS) */}
       {/* ========================================================= */}
-      {productPhotos.length > 0 && (
+      {photoRows.length > 0 && (
       <section
         id="product-gallery-grid"
         style={{
@@ -816,125 +554,44 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
           </p>
         </div>
 
-        {/* PHOTO GRID: layout comes from the number of photos; each slot has a fixed ratio */}
-        <div
-          className="photo-grid-container"
-          style={{
-            width: '100%',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(12, 1fr)',
-            gap: 0,
-            backgroundColor: '#0A0A09',
-            borderRadius: '4px',
-            overflow: 'hidden',
-          }}
-        >
-          {productPhotos.map((photo, i) => {
-            const slot = photoSlots[i];
-            return (
-              <button
-                key={photo.url}
-                type="button"
-                className="photo-grid-item photo-grid-slot group"
-                onClick={() => setSelectedPhoto(photo)}
-                aria-label={`Enlarge photo ${i + 1}: ${photo.alt}`}
-                style={{
-                  gridColumn: `span ${slot.span}`,
-                  position: 'relative',
-                  aspectRatio: ratioCss(slot.ratio),
-                  overflow: 'hidden',
-                  border: 'none',
-                  padding: 0,
-                  backgroundColor: '#151514',
-                  cursor: 'pointer',
-                  display: 'block',
-                  textAlign: 'left',
-                }}
-              >
-                <Image
-                  src={photo.url}
-                  alt={photo.alt}
-                  fill
-                  sizes={slot.span === 12 ? '100vw' : slot.span === 6 ? '(max-width: 900px) 100vw, 50vw' : '(max-width: 900px) 100vw, 33vw'}
-                  style={{ objectFit: 'cover', transition: 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)' }}
-                  className="group-hover:scale-105"
-                />
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    background: 'linear-gradient(180deg, transparent 45%, rgba(10, 10, 9, 0.78) 100%)',
-                  }}
-                />
-                <div
-                  className="photo-grid-overlay"
-                  style={{
-                    position: 'absolute',
-                    bottom: '1.5rem',
-                    left: '1.75rem',
-                    right: '1.75rem',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'flex-end',
-                    gap: '0.75rem',
-                  }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <span
-                      className="photo-grid-badge"
-                      style={{
-                        display: 'inline-block',
-                        backgroundColor: 'rgba(255, 255, 255, 0.95)',
-                        padding: '0.3rem 0.65rem',
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: '0.6875rem',
-                        fontWeight: 600,
-                        color: '#111827',
-                        letterSpacing: '0.08em',
-                        textTransform: 'uppercase',
-                        marginBottom: photo.caption ? '0.5rem' : 0,
-                        borderRadius: '2px',
-                      }}
-                    >
-                      {photo.tag}
-                    </span>
-                    {photo.caption && (
-                      <p
-                        className="photo-grid-caption"
-                        style={{
-                          fontFamily: 'var(--font-sans)',
-                          fontSize: '0.875rem',
-                          color: '#ffffff',
-                          margin: 0,
-                          textShadow: '0 1px 4px rgba(0,0,0,0.4)',
-                          maxWidth: '480px',
-                        }}
-                      >
-                        {photo.caption}
-                      </p>
-                    )}
-                  </div>
-                  <div
-                    className="photo-grid-zoom-btn"
-                    style={{
-                      backgroundColor: 'rgba(255, 255, 255, 0.2)',
-                      backdropFilter: 'blur(8px)',
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '50%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#ffffff',
-                      flexShrink: 0,
-                    }}
+        {/* PHOTO GRID: rows built in the admin; each slot has a fixed ratio */}
+        <div className="photo-grid-container" style={{ width: '100%', display: 'flex', flexDirection: 'column', backgroundColor: '#ffffff', borderRadius: '4px', overflow: 'hidden' }}>
+          {photoRows.map((row) => (
+            <div key={row.id} className="photo-grid-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)' }}>
+              {row.items.map((img, i) => {
+                const slot = row.style.slots[i];
+                const photo = { url: img.url, alt: img.alt || `${product.name} photo`, caption: img.caption || '' };
+                return (
+                  <button
+                    key={`${img.url}-${i}`}
+                    type="button"
+                    className="photo-grid-item photo-grid-slot group"
+                    onClick={() => setSelectedPhoto(photo)}
+                    aria-label={`Enlarge photo: ${photo.alt}`}
+                    style={{ gridColumn: `span ${slot.span}`, position: 'relative', aspectRatio: ratioCss(slot.ratio), overflow: 'hidden', border: 'none', padding: 0, backgroundColor: '#f3f4f6', cursor: 'pointer', display: 'block', textAlign: 'left', minWidth: 0 }}
                   >
-                    <Maximize2 size={16} />
-                  </div>
-                </div>
-              </button>
-            );
-          })}
+                    <Image
+                      src={photo.url}
+                      alt={photo.alt}
+                      fill
+                      quality={90}
+                      sizes={`(max-width: 900px) 100vw, ${Math.ceil((slot.span / 12) * 100)}vw`}
+                      style={{ objectFit: 'cover', transition: 'transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)' }}
+                      className="group-hover:scale-105"
+                    />
+                    {photo.caption && (
+                      <span className="soft-tag photo-grid-caption" style={{ position: 'absolute', left: '1rem', bottom: '1rem', maxWidth: 'calc(100% - 5rem)' }}>
+                        {photo.caption}
+                      </span>
+                    )}
+                    <span className="photo-grid-zoom-btn">
+                      <Maximize2 size={15} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
       </section>
       )}
@@ -976,7 +633,7 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
                 gap: '1.25rem',
               }}
             >
-              {relatedProducts.slice(0, 3).map((rel) => (
+              {relatedProducts.map((rel) => (
                 <div
                   key={rel.id}
                   style={{
@@ -1002,6 +659,7 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
                       src={rel.heroImage.url}
                       alt={rel.name}
                       fill
+                      quality={90}
                       sizes="(max-width: 900px) 100vw, 33vw"
                       style={{
                         objectFit: 'cover',
@@ -1025,20 +683,7 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
                         left: '1.25rem',
                       }}
                     >
-                      <span
-                        style={{
-                          backgroundColor: 'rgba(255, 255, 255, 0.94)',
-                          backdropFilter: 'blur(8px)',
-                          padding: '0.4rem 0.85rem',
-                          fontFamily: 'var(--font-sans)',
-                          fontSize: '0.8125rem',
-                          fontWeight: 600,
-                          color: '#111111',
-                          letterSpacing: '0.04em',
-                          textTransform: 'uppercase',
-                          borderRadius: '2px',
-                        }}
-                      >
+                      <span className="soft-tag">
                         {rel.codeLabel || rel.name}
                       </span>
                     </div>
@@ -1066,12 +711,13 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
               <X size={18} />
             </button>
             <div className="photo-popup-image">
-              <Image src={selectedPhoto.url} alt={selectedPhoto.alt} fill sizes="(max-width: 1200px) 100vw, 1200px" style={{ objectFit: 'contain' }} />
+              <Image src={selectedPhoto.url} alt={selectedPhoto.alt} fill quality={90} sizes="(max-width: 1200px) 100vw, 1200px" style={{ objectFit: 'contain' }} />
             </div>
-            <figcaption className="photo-popup-caption">
-              <span>{selectedPhoto.tag}</span>
-              {selectedPhoto.caption && <p>{selectedPhoto.caption}</p>}
-            </figcaption>
+            {selectedPhoto.caption && (
+              <figcaption className="photo-popup-caption">
+                <p>{selectedPhoto.caption}</p>
+              </figcaption>
+            )}
           </figure>
         </div>
       )}

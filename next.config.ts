@@ -23,6 +23,12 @@ const nextConfig: NextConfig = {
       },
     ],
     formats: ['image/avif', 'image/webp'],
+    // 90 is used for large photos so they stay sharp (Next 16 only allows listed qualities)
+    qualities: [75, 90],
+    // Local development only: some networks (e.g. mobile hotspots using NAT64) resolve Supabase to an
+    // address the Next image optimizer refuses, which shows broken photos. In development the browser
+    // loads the originals directly. The live site is unaffected and keeps optimising images.
+    unoptimized: process.env.NODE_ENV === 'development',
     minimumCacheTTL: 2592000,
   },
   async redirects() {

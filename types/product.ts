@@ -33,6 +33,9 @@ export interface ProductImage {
   width?: number;
   height?: number;
   isPrimary?: boolean;
+  /** Photo-grid row this image belongs to (see lib/photo-grid.ts) */
+  rowId?: string;
+  rowStyle?: string;
 }
 
 export interface Product {
@@ -66,9 +69,7 @@ export interface Product {
   
   // Product Specific Social Links
   socialLinks?: {
-    facebook?: string;
-    twitter?: string;
-    linkedin?: string;
+    youtube?: string;
     instagram?: string;
   };
 
@@ -82,8 +83,8 @@ export interface Product {
   galleryDescription?: string;
   relatedHeading?: string;
 
-  // Product Relationships
-  relatedProductSlugs?: string[];
+  // Related products shown at the bottom of the product page
+  related?: { mode: 'auto' | 'manual' | 'hidden'; slugs: string[] };
 
   // SEO metadata
   seo: {
