@@ -242,7 +242,7 @@ export const HeroSwipeSection: React.FC<HeroSwipeSectionProps> = ({ initialSlide
                 pointerEvents: 'none',
               }}
             >
-              <Image
+              <Image quality={90}
                 src={resolved.url}
                 alt={resolved.alt}
                 fill

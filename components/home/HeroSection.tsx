@@ -30,7 +30,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ data }) => {
           zIndex: 0,
         }}
       >
-        <Image
+        <Image quality={90}
           src={data.mediaUrl}
           alt="Architectural luminaire illumination against monolithic surface"
           fill

@@ -39,7 +39,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         tabIndex={-1}
         aria-hidden="true"
       >
-        <Image
+        <Image quality={90}
           src={product.heroImage.url}
           alt={product.heroImage.alt}
           fill

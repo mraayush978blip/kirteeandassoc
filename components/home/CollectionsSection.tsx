@@ -143,7 +143,7 @@ export const CollectionsSection: React.FC = () => {
                 backgroundColor: '#30343e',
               }}
             >
-              <Image
+              <Image quality={90}
                 src={dryImage.url}
                 alt={dryImage.alt}
                 fill
@@ -229,7 +229,7 @@ export const CollectionsSection: React.FC = () => {
                 backgroundColor: '#30343e',
               }}
             >
-              <Image
+              <Image quality={90}
                 src={wetImage.url}
                 alt={wetImage.alt}
                 fill

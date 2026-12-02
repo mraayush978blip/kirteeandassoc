@@ -168,7 +168,7 @@ export const ProjectCtaSection: React.FC<ProjectCtaSectionProps> = ({ config }) 
                 pointerEvents: idx === activeImageIdx ? 'auto' : 'none',
               }}
             >
-              <Image
+              <Image quality={90}
                 src={img.url}
                 alt={img.alt}
                 fill

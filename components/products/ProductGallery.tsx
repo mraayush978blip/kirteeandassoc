@@ -31,7 +31,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ heroImage, galle
           overflow: 'hidden',
         }}
       >
-        <Image
+        <Image quality={90}
           src={activeImage.url}
           alt={activeImage.alt}
           fill
@@ -180,7 +180,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ heroImage, galle
               aspectRatio: '16/10',
             }}
           >
-            <Image
+            <Image quality={90}
               src={activeImage.url}
               alt={activeImage.alt}
               fill

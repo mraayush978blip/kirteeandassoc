@@ -180,7 +180,7 @@ export const ArtemideCategoryView: React.FC<ArtemideCategoryViewProps> = ({
                   }}
                   className="mosaic-item group"
                 >
-                  <Image
+                  <Image quality={90}
                     src={product.heroImage.url}
                     alt={product.heroImage.alt || product.name}
                     fill

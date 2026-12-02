@@ -171,7 +171,7 @@ export const FlosBespokeProcessSection: React.FC<FlosBespokeProcessSectionProps>
                           marginBottom: '1.25rem',
                         }}
                       >
-                        <Image
+                        <Image quality={90}
                           src={stepResolved.url}
                           alt={stepResolved.alt}
                           fill

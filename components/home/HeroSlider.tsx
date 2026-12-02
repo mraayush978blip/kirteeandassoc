@@ -104,7 +104,7 @@ export const HeroSlider: React.FC = () => {
             pointerEvents: index === currentIndex ? 'auto' : 'none',
           }}
         >
-          <Image
+          <Image quality={90}
             src={slide.imageUrl}
             alt={`${slide.title} by ${slide.subtitle}`}
             fill

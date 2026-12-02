@@ -61,7 +61,7 @@ export const ProjectsShowcase: React.FC<{ projects: ProjectConfig[] }> = ({ proj
                     style={{ position: 'relative', overflow: 'hidden', aspectRatio: ratioCss(projectPhotoRatio(shape)) }}
                   >
                     {p.imageUrl && (
-                      <Image
+                      <Image quality={90}
                         src={p.imageUrl}
                         alt={p.title}
                         fill
@@ -107,7 +107,7 @@ export const ProjectsShowcase: React.FC<{ projects: ProjectConfig[] }> = ({ proj
                   backgroundColor: '#f3f4f6',
                 }}
               >
-                <Image src={open.imageUrl} alt={open.title} fill sizes="(max-width: 760px) 100vw, 720px" style={{ objectFit: 'cover' }} />
+                <Image quality={90} src={open.imageUrl} alt={open.title} fill sizes="(max-width: 760px) 100vw, 720px" style={{ objectFit: 'cover' }} />
               </div>
             )}
             <div style={{ padding: 'clamp(1.25rem, 3vw, 2rem)' }}>

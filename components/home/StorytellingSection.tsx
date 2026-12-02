@@ -97,7 +97,7 @@ export const StorytellingSection: React.FC<StorytellingSectionProps> = ({ data }
               overflow: 'hidden',
             }}
           >
-            <Image
+            <Image quality={90}
               src={data.imageUrl}
               alt={data.imageAlt}
               fill
