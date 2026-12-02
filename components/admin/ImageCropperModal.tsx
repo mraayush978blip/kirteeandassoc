@@ -17,8 +17,8 @@ interface ImageCropperModalProps {
   onCropComplete: (result: { blob: Blob; dataUrl: string; width: number; height: number; filename: string }) => void;
 }
 
-/** Wide enough for a full-screen photo on high-resolution laptops. */
-const MAX_OUTPUT_WIDTH = 2560;
+/** Wide enough for a full-screen photo on large, high-resolution screens. */
+const MAX_OUTPUT_WIDTH = 3200;
 const MAX_ZOOM = 4;
 
 /**
@@ -90,7 +90,7 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
 
   // Warn when the chosen part of the photo has too few pixels for this spot (it would look soft)
   const usedWidth = nat ? Math.round(frame.w / scale) : 0;
-  const neededWidth = ratio >= 1.5 ? 1600 : ratio >= 1 ? 1200 : 800;
+  const neededWidth = ratio >= 1.7 ? 1920 : ratio >= 1.4 ? 1400 : ratio >= 1 ? 1200 : 800;
   const tooSmall = Boolean(nat) && usedWidth < neededWidth;
 
   const clamp = useCallback(
@@ -164,9 +164,16 @@ export const ImageCropperModal: React.FC<ImageCropperModalProps> = ({
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
 
       const encode = (type: string, q: number) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, q));
-      let blob = await encode('image/webp', 0.95);
-      // Some older browsers cannot make WebP and silently return a huge PNG: send a JPEG instead
-      if (!blob || blob.type !== 'image/webp') blob = await encode('image/jpeg', 0.93);
+      // This is the ONLY lossy step: the server stores the file as it is (no second compression).
+      // Quality is lowered a little only if the file would be too big to upload (limit about 4.5 MB).
+      const LIMIT = 4 * 1024 * 1024;
+      let blob: Blob | null = null;
+      for (const q of [0.94, 0.9, 0.85, 0.8]) {
+        blob = await encode('image/webp', q);
+        // Some older browsers cannot make WebP and silently return a huge PNG: use JPEG instead
+        if (!blob || blob.type !== 'image/webp') blob = await encode('image/jpeg', q);
+        if (blob && blob.size <= LIMIT) break;
+      }
       if (!blob) throw new Error('blob');
       const baseName = (imageFile?.name || 'photo').replace(/\.[^/.]+$/, '');
       onCropComplete({

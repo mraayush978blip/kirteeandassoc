@@ -10,6 +10,8 @@ export interface CompressionOptions {
   quality?: number; // 1-100 (default 85 for architectural fidelity)
   maxWidth?: number; // max width in pixels (e.g. 2400)
   maxHeight?: number; // max height in pixels (e.g. 2400)
+  /** The input is already a good WebP: store it untouched (no second compression) when it fits maxWidth. */
+  keepWebp?: boolean;
   generateThumbnail?: boolean;
   thumbnailWidth?: number; // default 480
 }
@@ -26,6 +28,7 @@ export async function compressToWebP(
     quality = 85,
     maxWidth = 2400,
     maxHeight = 2400,
+    keepWebp = false,
     generateThumbnail = true,
     thumbnailWidth = 480,
   } = options;
@@ -60,8 +63,11 @@ export async function compressToWebP(
     });
   }
 
+  // Already WebP and not larger than allowed: keep the exact bytes
+  const keepOriginal = keepWebp && metadata.format === 'webp' && !(metadata.width && metadata.width > maxWidth);
+
   // Configure high-fidelity WebP compression
-  const compressedBuffer = await pipeline
+  const compressedBuffer = keepOriginal ? buffer : await pipeline
     .webp({
       quality,
       effort: 6, // Maximum compression effort

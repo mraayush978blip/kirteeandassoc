@@ -23,6 +23,7 @@ export async function POST(req: NextRequest) {
     const files = formData.getAll('files') as File[];
     const qualityParam = formData.get('quality');
     const maxWidthParam = formData.get('maxWidth');
+    const keepAsIs = formData.get('keep') === '1';
 
     const clamp = (n: number, min: number, max: number, dflt: number) => (Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : dflt);
     const quality = clamp(qualityParam ? parseInt(qualityParam.toString(), 10) : 85, 30, 100, 85);
@@ -70,6 +71,7 @@ export async function POST(req: NextRequest) {
       const compressed = await compressToWebP(buffer, file.name, {
         quality,
         maxWidth,
+        keepWebp: keepAsIs && detected === 'webp',
       });
 
       // Save to media catalog in DB if available

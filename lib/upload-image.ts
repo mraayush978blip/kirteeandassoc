@@ -5,9 +5,11 @@
 export async function uploadImage(blob: Blob, filename: string): Promise<string> {
   const form = new FormData();
   form.append('files', new File([blob], filename, { type: blob.type || 'image/webp' }));
-  // High quality here: the photo was already encoded once by the cropper and is resized again on the website
-  form.append('quality', '90');
-  form.append('maxWidth', '2560');
+  // The cropper already encoded the photo once, at high quality. "keep" = store it as it is, so the
+  // photo is compressed only once (a second compression is what made photos look soft).
+  form.append('keep', '1');
+  form.append('quality', '92');
+  form.append('maxWidth', '3200');
   const res = await fetch('/api/admin/compress', { method: 'POST', body: form });
   const data = await res.json().catch(() => ({}));
   const url = data?.files?.[0]?.url;
