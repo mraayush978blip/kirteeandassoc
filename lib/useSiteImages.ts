@@ -10,6 +10,25 @@ export interface SiteImageRecord {
 // In-memory cache for fast transitions between pages
 let cachedSiteImages: Record<string, SiteImageRecord> | null = null;
 
+// Several sections ask at the same moment: they all share this one request
+let pendingRequest: Promise<Record<string, SiteImageRecord> | null> | null = null;
+
+function loadSiteImages() {
+  pendingRequest ??= fetch('/api/site-images')
+    .then((res) => res.json())
+    .then((data) => (data.success && data.images ? (data.images as Record<string, SiteImageRecord>) : null))
+    .catch((err) => {
+      console.warn('Failed to load dynamic site images, using defaults', err);
+      return null;
+    })
+    .then((images) => {
+      if (images) cachedSiteImages = images;
+      else pendingRequest = null; // failed: the next page may try again
+      return images;
+    });
+  return pendingRequest;
+}
+
 export function useSiteImages() {
   const [images, setImages] = useState<Record<string, SiteImageRecord>>(cachedSiteImages || {});
   const [isLoading, setIsLoading] = useState(!cachedSiteImages);
@@ -23,18 +42,10 @@ export function useSiteImages() {
         return;
       }
 
-      try {
-        const res = await fetch('/api/site-images');
-        const data = await res.json();
-        if (data.success && data.images && isMounted) {
-          cachedSiteImages = data.images;
-          setImages(data.images);
-        }
-      } catch (err) {
-        console.warn('Failed to load dynamic site images, using defaults', err);
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
+      const loaded = await loadSiteImages();
+      if (!isMounted) return;
+      if (loaded) setImages(loaded);
+      setIsLoading(false);
     }
 
     load();

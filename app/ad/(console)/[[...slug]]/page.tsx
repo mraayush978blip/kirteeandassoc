@@ -371,13 +371,22 @@ function AdminDashboardContent() {
     fetchProjects();
     fetchContact();
     fetchEnquiryStats();
-    fetchStorageStats();
   };
 
   useEffect(() => {
     fetchAllData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The storage scan is slow, so it runs only on the screens that show it
+  const showsStorage = /^\/ad(\/(dashboard|settings))?\/?$/.test(pathname || '');
+  const storageScanned = useRef(false);
+  useEffect(() => {
+    if (!showsStorage || storageScanned.current) return;
+    storageScanned.current = true;
+    fetchStorageStats();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showsStorage]);
 
   // DB Status
   const fetchDbStatus = async () => {

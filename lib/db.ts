@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { cache } from 'react';
 import { Pool, PoolConfig } from 'pg';
 import { Product } from '@/types/product';
 import { externalizeDataUrl } from '@/lib/media-storage';
@@ -204,7 +205,10 @@ async function saveRelatedChoice(productId: string, choice: Product['related']):
   );
 }
 
-export async function getProductsFromDb(): Promise<Product[]> {
+/** Read once per page render, however many places ask. API routes always read fresh. */
+export const getProductsFromDb = cache(readProducts);
+
+async function readProducts(): Promise<Product[]> {
   try {
     const { rows } = await query<Record<string, any>>(`
       SELECT 

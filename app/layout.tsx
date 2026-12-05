@@ -10,6 +10,8 @@ import {
   getBrand,
   DEFAULT_TYPOGRAPHY,
   DEFAULT_PROJECT_SETTINGS,
+  DEFAULT_CONTACT,
+  ContactConfig,
   TypographyConfig,
   ProjectSettings,
 } from '@/lib/site-settings';
@@ -86,10 +88,11 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [typography, brand, projectSettings] = await Promise.all([
+  const [typography, brand, projectSettings, contact] = await Promise.all([
     getSetting<TypographyConfig>('site_typography', DEFAULT_TYPOGRAPHY),
     getBrand(),
     getSetting<ProjectSettings>('project_settings', DEFAULT_PROJECT_SETTINGS),
+    getSetting<ContactConfig>('site_contact', DEFAULT_CONTACT),
   ]);
   const showProjects = Boolean(projectSettings?.showOnWebsite);
 
@@ -108,7 +111,17 @@ export default async function RootLayout({
         <main id="main-content" style={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
           {children}
         </main>
-        <Footer brand={brand} showProjects={showProjects} />
+        <Footer
+          brand={brand}
+          showProjects={showProjects}
+          // Only what the footer shows is sent to the browser
+          contact={{
+            studioAddress: contact.studioAddress,
+            companyName: contact.companyName,
+            youtubeUrl: contact.youtubeUrl,
+            instagramUrl: contact.instagramUrl,
+          }}
+        />
         <JsonLd type="organization" brandName={brand.brandName} logoUrl={brand.logoUrl} />
       </body>
     </html>

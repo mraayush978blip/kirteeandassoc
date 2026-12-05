@@ -5,44 +5,22 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { YoutubeIcon, InstagramIcon } from '@/components/ui/Icons';
 import { MapPin } from 'lucide-react';
-import { BrandConfig, DEFAULT_BRAND } from '@/lib/site-settings-types';
+import { BrandConfig, ContactConfig, DEFAULT_BRAND } from '@/lib/site-settings-types';
 import { BrandMark } from '@/components/layout/BrandMark';
 import { mainNavigation } from '@/config/navigation';
 import { LEGAL_PAGES } from '@/lib/legal-pages';
 import { externalUrl } from '@/lib/external-url';
 
-export const Footer: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> = ({
+type FooterContact = Pick<ContactConfig, 'studioAddress' | 'companyName' | 'youtubeUrl' | 'instagramUrl'>;
+
+export const Footer: React.FC<{ brand?: BrandConfig; showProjects?: boolean; contact: FooterContact }> = ({
+  contact,
   brand = DEFAULT_BRAND,
   showProjects = false,
 }) => {
   const pathname = usePathname();
 
-  const [contact, setContact] = React.useState({
-    phoneNumber: '',
-    contactPerson: '',
-    inquiryEmail: '',
-    studioAddress: 'Kirtee & Associates Architectural Studio',
-    companyName: 'Kirtee & Associates Architectural Studio',
-    youtubeUrl: '',
-    instagramUrl: '',
-  });
-
   const isAdminRoute = /^\/(ad|admin)(\/|$)/.test(pathname || '');
-
-  React.useEffect(() => {
-    if (isAdminRoute) return;
-    fetch('/api/content?key=contact', { cache: 'no-store' })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.data) {
-          setContact((prev) => ({
-            ...prev,
-            ...data.data,
-          }));
-        }
-      })
-      .catch(() => { });
-  }, [isAdminRoute]);
 
   // Hide public footer on admin panel
   if (isAdminRoute) {
