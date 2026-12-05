@@ -17,6 +17,9 @@ import {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  // No two-finger zoom (site owner's choice)
+  maximumScale: 1,
+  userScalable: false,
 };
 
 export async function generateMetadata(): Promise<Metadata> {

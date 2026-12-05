@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Product, ProductSpecification } from '@/types/product';
@@ -8,6 +8,7 @@ import { ChevronLeft, ChevronRight, Download, X, Maximize2 } from 'lucide-react'
 import { galleryRows, ratioCss } from '@/lib/photo-grid';
 import { useScrollLock } from '@/lib/useScrollLock';
 import { YoutubeIcon, InstagramIcon } from '@/components/ui/Icons';
+import { externalUrl } from '@/lib/external-url';
 
 export interface ArtemideProductDetailProps {
   product: Product;
@@ -48,6 +49,23 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
     setCurrentImageIndex((prev) => (prev + 1) % allImages.length);
   };
 
+  // Phone swipe on the top slider (the arrows are hidden on small screens)
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    // Two fingers are not a swipe
+    swipeStart.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start || allImages.length < 2) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return; // a tap or a page scroll
+    if (dx < 0) nextImage();
+    else prevImage();
+  };
+
   // Photo grid = exactly the rows the admin built. Nothing is auto-added.
   const photoRows = galleryRows(product.gallery || []);
 
@@ -59,7 +77,12 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
       <section
         className="product-hero-stage"
         aria-label={`${product.name} Gallery Showcase`}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        onTouchCancel={() => (swipeStart.current = null)}
         style={{
+          // Up/down still scrolls the page; sideways is ours
+          touchAction: 'pan-y',
           position: 'relative',
           width: '100%',
           background: 'linear-gradient(135deg, #dcdcdc 0%, #ebebeb 45%, #f6f6f6 100%)',
@@ -315,8 +338,8 @@ export const ArtemideProductDetail: React.FC<ArtemideProductDetailProps> = ({
                 const hasBrochure = Boolean(brochureUrl && brochureUrl !== '#' && brochureUrl !== '');
 
                 const socials = [
-                  { href: product.socialLinks?.youtube?.trim(), label: 'YouTube', Icon: YoutubeIcon },
-                  { href: product.socialLinks?.instagram?.trim(), label: 'Instagram', Icon: InstagramIcon },
+                  { href: externalUrl(product.socialLinks?.youtube), label: 'YouTube', Icon: YoutubeIcon },
+                  { href: externalUrl(product.socialLinks?.instagram), label: 'Instagram', Icon: InstagramIcon },
                 ].filter((s) => s.href);
 
                 if (!hasBrochure && socials.length === 0) return null;

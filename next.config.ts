@@ -1,6 +1,9 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  // Development only: lets a phone on the same network open the dev server by IP. Without this
+  // Next.js blocks its dev resources and taps do nothing. No effect on the live site.
+  allowedDevOrigins: ['10.*.*.*', '192.168.*.*'],
   images: {
     remotePatterns: [
       {

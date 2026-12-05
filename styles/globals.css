@@ -1556,3 +1556,8 @@ a {
 .photo-popup-caption { padding: 1rem 1.5rem; border-top: 1px solid #e5e7eb; color: #111827; }
 .photo-popup-caption span { font-family: var(--font-mono); font-size: 0.6875rem; letter-spacing: 0.12em; text-transform: uppercase; color: #6b7280; }
 .photo-popup-caption p { margin: 0.25rem 0 0; font-size: 0.9375rem; color: #111827; }
+
+/* No two-finger zoom. Needed as well as the viewport setting, which iPhone Safari ignores. */
+html {
+  touch-action: pan-x pan-y;
+}

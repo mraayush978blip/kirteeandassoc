@@ -9,6 +9,7 @@ import { BrandConfig, DEFAULT_BRAND } from '@/lib/site-settings-types';
 import { BrandMark } from '@/components/layout/BrandMark';
 import { mainNavigation } from '@/config/navigation';
 import { LEGAL_PAGES } from '@/lib/legal-pages';
+import { externalUrl } from '@/lib/external-url';
 
 export const Footer: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> = ({
   brand = DEFAULT_BRAND,
@@ -178,8 +179,8 @@ export const Footer: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
               {/* Social Icons: only YouTube and Instagram, and only when a link is set */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.75rem' }}>
                 {[
-                  { href: contact.youtubeUrl, label: 'YouTube', Icon: YoutubeIcon },
-                  { href: contact.instagramUrl, label: 'Instagram', Icon: InstagramIcon },
+                  { href: externalUrl(contact.youtubeUrl), label: 'YouTube', Icon: YoutubeIcon },
+                  { href: externalUrl(contact.instagramUrl), label: 'Instagram', Icon: InstagramIcon },
                 ]
                   .filter((s) => s.href)
                   .map(({ href, label, Icon }) => (

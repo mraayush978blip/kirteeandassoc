@@ -196,9 +196,7 @@ export const Header: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
             position: 'fixed',
             inset: 0,
             zIndex: 9999,
-            backgroundColor: 'rgba(12, 13, 16, 0.98)',
-            backdropFilter: 'blur(24px)',
-            WebkitBackdropFilter: 'blur(24px)',
+            backgroundColor: '#ffffff',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
@@ -215,35 +213,15 @@ export const Header: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
               alignItems: 'center',
               justifyContent: 'space-between',
               paddingBottom: '1.5rem',
-              borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
+              borderBottom: '1px solid #e5e7eb',
             }}
           >
-            <div style={{ display: 'flex', flexDirection: 'column' }}>
-              <span
-                style={{
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: '0.9375rem',
-                  fontWeight: 700,
-                  letterSpacing: '0.12em',
-                  color: '#ffffff',
-                  textTransform: 'uppercase',
-                }}
-              >
-                {brand.brandName}
-              </span>
-              <span
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '0.5rem',
-                  fontWeight: 500,
-                  letterSpacing: '0.22em',
-                  color: 'rgba(255, 255, 255, 0.55)',
-                  textTransform: 'uppercase',
-                  marginTop: '2px',
-                }}
-              >
-                {brand.tagline}
-              </span>
+            {/* Same logo as the header */}
+            <div
+              onClick={() => setIsMobileMenuOpen(false)}
+              style={{ display: 'flex', minWidth: 0, marginRight: '0.75rem' }}
+            >
+              <BrandMark brand={brand} variant="header" light />
             </div>
 
             <button
@@ -251,9 +229,9 @@ export const Header: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
               onClick={() => setIsMobileMenuOpen(false)}
               aria-label="Close menu"
               style={{
-                background: 'rgba(255, 255, 255, 0.08)',
-                border: '1px solid rgba(255, 255, 255, 0.16)',
-                color: '#ffffff',
+                background: '#f3f4f6',
+                border: '1px solid #e5e7eb',
+                color: '#111827',
                 width: '44px',
                 height: '44px',
                 minWidth: '44px',
@@ -290,8 +268,9 @@ export const Header: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
                   fontFamily: 'var(--font-sans)',
                   fontSize: 'clamp(1.1875rem, 4.5vw, 1.45rem)',
                   fontWeight: 600,
-                  color: pathname === href ? 'var(--color-accent)' : '#ffffff',
-                  textDecoration: 'none',
+                  color: pathname === href ? '#111827' : '#4b5563',
+                  textDecoration: pathname === href ? 'underline' : 'none',
+                  textUnderlineOffset: '8px',
                   letterSpacing: '0.14em',
                   textTransform: 'uppercase',
                   transition: 'color 0.2s ease',
@@ -305,7 +284,7 @@ export const Header: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
           {/* Drawer Footer: Get In Touch CTA */}
           <div
             style={{
-              borderTop: '1px solid rgba(255, 255, 255, 0.1)',
+              borderTop: '1px solid #e5e7eb',
               paddingTop: '1.5rem',
               display: 'flex',
               flexDirection: 'column',
@@ -321,8 +300,8 @@ export const Header: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
                 justifyContent: 'center',
                 gap: '0.5rem',
                 padding: '0.85rem 1.25rem',
-                backgroundColor: '#ffffff',
-                color: '#0c0d10',
+                backgroundColor: '#111827',
+                color: '#ffffff',
                 borderRadius: '9999px',
                 fontFamily: 'var(--font-sans)',
                 fontSize: '0.75rem',
@@ -330,7 +309,7 @@ export const Header: React.FC<{ brand?: BrandConfig; showProjects?: boolean }> =
                 letterSpacing: '0.12em',
                 textTransform: 'uppercase',
                 textDecoration: 'none',
-                boxShadow: '0 4px 14px rgba(0, 0, 0, 0.25)',
+                boxShadow: '0 4px 14px rgba(0, 0, 0, 0.12)',
               }}
             >
               <span>Get In Touch</span>
