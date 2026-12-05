@@ -35,6 +35,15 @@ export async function generateMetadata(): Promise<Metadata> {
     template: `%s | ${name}`,
   },
   description: siteConfig.seo.defaultDescription,
+  // Fixed addresses (Google prefers an icon address that does not change); see lib/site-icon.tsx
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48', type: 'image/x-icon' },
+      { url: '/site-icon/96', sizes: '96x96', type: 'image/png' },
+      { url: '/site-icon/192', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: [{ url: '/site-icon/180', sizes: '180x180', type: 'image/png' }],
+  },
   authors: [{ name }],
   creator: name,
   publisher: name,

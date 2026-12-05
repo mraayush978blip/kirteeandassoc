@@ -375,7 +375,7 @@ export const AdminTypographyManager: React.FC = () => {
   }
 
   return (
-    <div style={{ maxWidth: '860px' }}>
+    <div style={{ maxWidth: '860px', margin: '0 auto' }}>
       <span style={{ fontFamily: 'var(--font-mono, monospace)', fontSize: '0.6875rem', fontWeight: 600, textTransform: 'uppercase', color: '#6b7280', letterSpacing: '0.14em' }}>
         WEBSITE FONTS
       </span>

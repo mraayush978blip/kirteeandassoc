@@ -101,7 +101,7 @@ const PageEditor: React.FC<Props & { pageKey: LegalPageKey; slug: string; label:
 };
 
 export const LegalPagesPanel: React.FC<Props> = ({ showToast }) => (
-  <div style={{ maxWidth: 860 }}>
+  <div style={{ maxWidth: 860, margin: '0 auto' }}>
     <h1 style={{ fontSize: '1.75rem', fontWeight: 600, color: '#111827', margin: '0 0 0.5rem' }}>Warranty &amp; Terms</h1>
     <p style={{ fontSize: '0.875rem', color: '#6b7280', margin: '0 0 1.5rem' }}>
       These two pages are linked at the bottom of every page of the website.

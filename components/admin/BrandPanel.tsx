@@ -22,6 +22,7 @@ export const BrandPanel: React.FC<Props> = ({ showToast }) => {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const iconRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetch('/api/admin/content?key=brand', { cache: 'no-store' })
@@ -40,7 +41,7 @@ export const BrandPanel: React.FC<Props> = ({ showToast }) => {
   const dirty = useMemo(() => JSON.stringify(brand) !== JSON.stringify(saved), [brand, saved]);
   const patch = (p: Partial<BrandConfig>) => setBrand((b) => ({ ...b, ...p }));
 
-  const uploadLogo = async (file: File) => {
+  const uploadImageFile = async (file: File, kind: 'logo' | 'icon') => {
     setUploading(true);
     try {
       const fd = new FormData();
@@ -50,13 +51,21 @@ export const BrandPanel: React.FC<Props> = ({ showToast }) => {
       const res = await fetch('/api/admin/compress', { method: 'POST', body: fd });
       const data = await res.json();
       if (!data.success || !data.files?.[0]?.url) throw new Error(data.message || 'Upload failed');
-      patch({ logoUrl: data.files[0].url });
-      showToast('Logo uploaded. Press Save to publish it.');
+      const { url, width, height } = data.files[0];
+      if (kind === 'logo') {
+        patch({ logoUrl: url });
+        showToast('Logo uploaded. Press Save to publish it.');
+      } else {
+        patch({ faviconUrl: url });
+        if (Math.min(width, height) < 192) showToast('Icon uploaded, but it is small and may look blurry. 512 × 512 is best. Press Save to publish.', 'error');
+        else showToast('Icon uploaded. Press Save to publish it.');
+      }
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Upload failed', 'error');
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
+      if (iconRef.current) iconRef.current.value = '';
     }
   };
 
@@ -89,7 +98,7 @@ export const BrandPanel: React.FC<Props> = ({ showToast }) => {
   }
 
   return (
-    <div style={{ maxWidth: '860px' }}>
+    <div style={{ maxWidth: '860px', margin: '0 auto' }}>
       <span style={{ fontFamily: 'var(--font-mono, monospace)', fontSize: '0.6875rem', fontWeight: 600, textTransform: 'uppercase', color: '#6b7280', letterSpacing: '0.14em' }}>
         IDENTITY
       </span>
@@ -101,15 +110,9 @@ export const BrandPanel: React.FC<Props> = ({ showToast }) => {
       {/* Live preview */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
         <div>
-          <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#6b7280', marginBottom: '0.35rem' }}>PREVIEW: TOP MENU (light pages)</div>
+          <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#6b7280', marginBottom: '0.35rem' }}>PREVIEW: TOP MENU</div>
           <div style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1rem 1.25rem', minHeight: '78px', display: 'flex', alignItems: 'center' }}>
             <BrandMark brand={brand} variant="header" light />
-          </div>
-        </div>
-        <div>
-          <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#6b7280', marginBottom: '0.35rem' }}>PREVIEW: TOP MENU (over dark photos)</div>
-          <div style={{ background: '#111418', border: '1px solid #1f2937', borderRadius: '8px', padding: '1rem 1.25rem', minHeight: '78px', display: 'flex', alignItems: 'center' }}>
-            <BrandMark brand={brand} variant="header" light={false} />
           </div>
         </div>
       </div>
@@ -144,7 +147,7 @@ export const BrandPanel: React.FC<Props> = ({ showToast }) => {
             type="file"
             accept="image/png,image/jpeg,image/webp,image/avif"
             hidden
-            onChange={(e) => e.target.files?.[0] && uploadLogo(e.target.files[0])}
+            onChange={(e) => e.target.files?.[0] && uploadImageFile(e.target.files[0], 'logo')}
           />
           <button
             type="button"
@@ -188,9 +191,49 @@ export const BrandPanel: React.FC<Props> = ({ showToast }) => {
         )}
       </section>
 
+      {/* Favicon */}
+      <section style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1.25rem', marginTop: '1rem' }}>
+        <h2 style={{ fontSize: '1rem', fontWeight: 600, margin: '0 0 0.25rem' }}>3. Browser tab &amp; Google icon (favicon)</h2>
+        <p style={{ ...hint, margin: '0 0 1rem' }}>
+          Best: a square PNG, 512 × 512, with a simple symbol or one or two letters. A wide logo becomes too small to read.
+          Without an upload, the first letter of the brand name is used. Google can take several days or weeks to show a new icon.
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+          {brand.faviconUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={brand.faviconUrl} alt="Current icon" width={48} height={48} style={{ objectFit: 'contain', border: '1px solid #e5e7eb', borderRadius: '6px' }} />
+          )}
+          <input
+            ref={iconRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/avif"
+            hidden
+            onChange={(e) => e.target.files?.[0] && uploadImageFile(e.target.files[0], 'icon')}
+          />
+          <button
+            type="button"
+            onClick={() => iconRef.current?.click()}
+            disabled={uploading}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.55rem 1rem', background: '#111827', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '0.8125rem', fontWeight: 600, cursor: uploading ? 'wait' : 'pointer' }}
+          >
+            {uploading ? <RefreshCw size={14} className="animate-spin" /> : <Upload size={14} />}
+            {brand.faviconUrl ? 'Replace icon' : 'Upload icon'}
+          </button>
+          {brand.faviconUrl && (
+            <button
+              type="button"
+              onClick={() => patch({ faviconUrl: '' })}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.55rem 1rem', background: '#fef2f2', color: '#dc2626', border: '1px solid #fee2e2', borderRadius: '6px', fontSize: '0.8125rem', fontWeight: 600, cursor: 'pointer' }}
+            >
+              <Trash2 size={14} /> Remove icon
+            </button>
+          )}
+        </div>
+      </section>
+
       {/* Footer text */}
       <section style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px', padding: '1.25rem', marginTop: '1rem' }}>
-        <h2 style={{ fontSize: '1rem', fontWeight: 600, margin: '0 0 1rem' }}>3. Footer text (bottom of every page)</h2>
+        <h2 style={{ fontSize: '1rem', fontWeight: 600, margin: '0 0 1rem' }}>4. Footer text (bottom of every page)</h2>
         <div style={{ display: 'grid', gap: '1rem' }}>
           <div>
             <label style={label} htmlFor="brand-footer-heading">Capital line under the logo</label>

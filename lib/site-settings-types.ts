@@ -480,6 +480,8 @@ export interface BrandConfig {
   logoSize: 'small' | 'medium' | 'large';
   /** When a logo is set, also show the brand name next to it */
   showNameWithLogo: boolean;
+  /** Browser tab / Google icon: "" = the first letter of the brand name */
+  faviconUrl: string;
 }
 
 export const DEFAULT_BRAND: BrandConfig = {
@@ -491,6 +493,7 @@ export const DEFAULT_BRAND: BrandConfig = {
   logoAlt: '',
   logoSize: 'medium',
   showNameWithLogo: false,
+  faviconUrl: '',
 };
 
 export function isSafeLogoUrl(url: string): boolean {
@@ -504,7 +507,9 @@ export function sanitizeBrand(input: unknown): BrandConfig {
     typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : fallback;
   const name = str(raw.brandName, 80, DEFAULT_BRAND.brandName);
   const logoUrl = typeof raw.logoUrl === 'string' && isSafeLogoUrl(raw.logoUrl.trim()) ? raw.logoUrl.trim() : '';
+  const faviconUrl = typeof raw.faviconUrl === 'string' && isSafeLogoUrl(raw.faviconUrl.trim()) ? raw.faviconUrl.trim() : '';
   return {
+    faviconUrl,
     brandName: name || DEFAULT_BRAND.brandName,
     tagline: str(raw.tagline, 60, DEFAULT_BRAND.tagline),
     footerHeading: str(raw.footerHeading, 120, DEFAULT_BRAND.footerHeading),

@@ -1043,6 +1043,8 @@ function AdminDashboardContent() {
       {/* MAIN CONTENT AREA */}
       {/* ======================================================== */}
       <div className="admin-main-content" style={{ flex: 1, minWidth: 0 }}>
+        {/* Keeps every screen centred on wide monitors */}
+        <div className="admin-page">
         {/* ======================================================== */}
         {/* 1. DASHBOARD OVERVIEW TAB */}
         {/* ======================================================== */}
@@ -2656,7 +2658,7 @@ function AdminDashboardContent() {
         {/* 5. CONTACT & WHATSAPP REDIRECTION TAB */}
         {/* ======================================================== */}
         {activeTab === 'contact' && (
-          <div>
+          <div style={{ maxWidth: 800, margin: '0 auto' }}>
             <div style={{ marginBottom: '2rem' }}>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.6875rem', fontWeight: 600, textTransform: 'uppercase', color: '#6b7280', letterSpacing: '0.14em' }}>
                 COMMUNICATION CHANNELS
@@ -3255,6 +3257,7 @@ function AdminDashboardContent() {
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* ======================================================== */}

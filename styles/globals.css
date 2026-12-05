@@ -1561,3 +1561,13 @@ a {
 html {
   touch-action: pan-x pan-y;
 }
+
+/* Admin screens: centred, with readable headings (the site's heading colour is for dark backgrounds) */
+.admin-page {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.admin-page :where(h1, h2, h3, h4) {
+  color: #111827;
+}
